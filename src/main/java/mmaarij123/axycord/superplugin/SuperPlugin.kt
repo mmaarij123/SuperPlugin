@@ -13,13 +13,13 @@ class SuperPluginDiscoveryService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 }
 
-internal enum class Feature(val title: String, val hint: String) {
+internal enum class Feature(val title: String, val hint: String? = null) {
     RPC("Custom RPC", "Set a rich presence on your profile"),
-    CROWN("Force Owner Crown", "Mark the owner in chat and the member list"),
-    MEMBERS("Member Count", "See online, total and voice counts"),
-    MENTIONS("Mention Avatars", "Show faces and role icons in mentions"),
+    CROWN("Force Owner Crown"),
+    MEMBERS("Member Count"),
+    MENTIONS("Mention Avatars"),
     INFO("Server Info", "Long-press a server for details"),
-    LIST("Server List Indicators", "Track friends and servers in the sidebar")
+    LIST("Server List Indicators", "Show online friends and servers in the sidebar")
 }
 
 class SuperPlugin : AxycordPlugin {

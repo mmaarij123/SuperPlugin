@@ -5,7 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.widget.Button
+import android.widget.TextView
+import com.discord.R
 import androidx.core.content.FileProvider
 import com.discord.plugins.PluginIndex
 import mmaarij.axycord.plugins.api.PLUGIN_API_LEVEL
@@ -17,16 +18,16 @@ internal fun latest(entries: List<PluginIndex.Entry>) = entries.filter {
     it.id == PACKAGE_ID && it.packageName == PACKAGE_ID && it.pluginApiMinimum <= PLUGIN_API_LEVEL
 }.maxByOrNull { it.versionCode }
 
-internal fun SuperPlugin.updateButton(context: Context): Button {
-    fun Button.busy(label: String) {
+internal fun SuperPlugin.updateButton(context: Context): TextView {
+    fun TextView.busy(label: String) {
         text = label
         isEnabled = false
     }
-    fun Button.ready(label: String) {
+    fun TextView.ready(label: String) {
         text = label
         isEnabled = true
     }
-    fun install(button: Button, entry: PluginIndex.Entry) {
+    fun install(button: TextView, entry: PluginIndex.Entry) {
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
             runCatching {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
@@ -48,7 +49,7 @@ internal fun SuperPlugin.updateButton(context: Context): Button {
         }, { button.post { button.ready("Update failed · Retry") } })
     }
 
-    return context.action("Check for updates") { button ->
+    return context.action("Check for updates", R.drawable.ic_refresh_white_a60_24dp) { button ->
         button.busy("Checking catalog…")
         updateJob?.unsubscribe()
         updateJob = PluginIndex.fetch().subscribe({ entries ->

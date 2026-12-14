@@ -59,7 +59,7 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
             watch(Observable.combineLatest(friends, presence, guilds) { ids, statuses, servers ->
                 val count = ids.keys.count { online(statuses[it]?.status) }
                 listOfNotNull(
-                    if (mode != Indicators.SERVERS) "$count online" else null,
+                    if (mode != Indicators.SERVERS) "$count online friends" else null,
                     if (mode != Indicators.FRIENDS) "${servers.size} servers" else null
                 ).joinToString("\n")
             }) { serverText = it }
@@ -144,23 +144,38 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
     }
 
     private fun strip(old: Strip?, list: RecyclerView?, title: String): Strip? {
-        if (old?.list === list && old?.label?.text == title) return old
+        if (old?.list === list && old?.title == title) return old
         old?.remove()
         return if (list != null && title.isNotEmpty()) Strip(list, title) else null
     }
 
-    private class Strip(val list: RecyclerView, title: String) {
-        val label = list.context.label(title, if ('\n' in title || list.id == R.id.guild_list) 11 else 12, MINT, 1).apply {
-            gravity = Gravity.CENTER
-            setBackgroundColor(BASE)
-            setPadding(dp(2), dp(6), dp(2), dp(6))
+    internal class Strip(val list: RecyclerView, val title: String) {
+        val label = list.context.label(title, 12, R.attr.colorHeaderSecondary, 1).apply {
+            gravity = if (list.id == R.id.guild_list) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
+            if (list.id == R.id.guild_list) {
+                val counts = android.text.SpannableStringBuilder()
+                for (line in title.lines()) {
+                    if (counts.isNotEmpty()) counts.append("\n")
+                    val id = if (line.endsWith("servers")) R.drawable.ic_channels_24dp else R.drawable.ic_members_24dp
+                    val icon = context.getDrawable(id)?.mutate() ?: continue
+                    icon.setTint(currentTextColor)
+                    icon.setBounds(0, 0, dp(14), dp(14))
+                    counts.append(" ", android.text.style.ImageSpan(icon), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    counts.append("  ").append(line.substringBefore(" "))
+                }
+                text = counts
+                setLineSpacing(dp(3).toFloat(), 1f)
+            }
+            if (list.id == R.id.guild_list) pad(2, 5) else pad(16, 8)
         }
         private val top = list.paddingTop
+        private val clipped = list.clipToPadding
         private val description = list.contentDescription
         private val layout = View.OnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ ->
             if (r - l != oldR - oldL) fit()
         }
         init {
+            list.clipToPadding = true
             list.overlay.add(label)
             list.contentDescription = title
             list.addOnLayoutChangeListener(layout)
@@ -175,6 +190,7 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
         fun remove() {
             list.removeOnLayoutChangeListener(layout)
             list.overlay.remove(label)
+            list.clipToPadding = clipped
             list.contentDescription = description
             list.setPadding(list.paddingLeft, top, list.paddingRight, list.paddingBottom)
         }

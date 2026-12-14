@@ -1,5 +1,6 @@
 package mmaarij123.axycord.superplugin
 
+import com.discord.R
 import com.discord.models.guild.Guild
 import com.discord.stores.StoreStream
 import mmaarij.axycord.plugins.api.PluginScope
@@ -31,14 +32,15 @@ internal fun showServer(scope: PluginScope, id: Long, brief: Boolean) {
     fun date(ms: Long) = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(ms))
     scope.dialogs.page("Server Info", guild.name) { context ->
         context.column().apply {
-            background = rounded(BASE, 18)
-            pad(18, 16)
-            addView(context.label(guild.name, 23, WHITE, 2))
-            guild.description?.let { addView(context.label(it, 14)) }
-            addView(context.label(stats(guild), 14, MINT, 1).apply { pad(0, 8) })
+            val info = context.column()
+            group().addView(info)
+            info.pad(16, 14)
+            info.addView(context.label(guild.name, 20, R.attr.colorHeaderPrimary, 2))
+            guild.description?.let { info.addView(context.label(it, 14)) }
+            info.addView(context.label(stats(guild), 15, R.attr.colorHeaderSecondary, 1).apply { pad(0, 8) })
             fun pair(key: String, value: String) {
-                addView(context.label(key, 13, LILAC, 1).apply { setPadding(0, dp(13), 0, dp(3)) })
-                addView(context.label(value, 15, WHITE).apply { setTextIsSelectable(true) })
+                info.addView(context.label(key, 14, R.attr.colorHeaderSecondary, 1).apply { setPadding(0, dp(13), 0, dp(3)) })
+                info.addView(context.label(value, 16, R.attr.colorTextNormal).apply { setTextIsSelectable(true) })
             }
             pair("Server ID", id.toString())
             pair("Owner", owner)
