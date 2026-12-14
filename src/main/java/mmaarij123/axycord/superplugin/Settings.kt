@@ -15,6 +15,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.ViewCompat
 import com.discord.R
 import com.discord.widgets.chat.list.actions.MessageMenuGroup
 
@@ -51,6 +52,7 @@ internal fun Context.label(title: String, size: Int = 15, attr: Int = R.attr.col
 internal fun LinearLayout.group(title: String? = null): MessageMenuGroup {
     if (title != null) addView(TextView(context, null, 0, R.style.ChannelSettings_Label).apply {
         text = title
+        ViewCompat.setAccessibilityHeading(this, true)
         context.font(1)?.let { typeface = it }
         setPadding(0, dp(16), 0, dp(8))
     }, -1, -2)
@@ -124,55 +126,89 @@ internal fun Context.iconButton(label: String, onTap: () -> Unit) =
         setOnClickListener { onTap() }
     }
 
-internal fun SuperPlugin.settingsView(context: Context, inset: Boolean = true) = context.column().apply {
+internal data class ChatFilterToggle(val checked: Boolean, val onChecked: (Boolean) -> Unit)
+
+private fun SuperPlugin.chatFilterControls(): Pair<ChatFilterToggle, ChatFilterToggle?> {
+    val blocked = ChatFilterToggle(FeatureFlags.hideBlockedMessagesEnabled()) { checked ->
+        FeatureFlags.setHideBlockedMessagesEnabled(checked)
+        scope.ui.refreshMessages()
+    }
+
+    // The distributed API 3 SDK predates the separate ignored-message preference.
+    val ignore = FeatureFlags::class.java.methods.firstOrNull {
+        it.name == "hideIgnoredMessagesEnabled" && it.parameterCount == 0
+    }
+    val setIgnore = FeatureFlags::class.java.methods.firstOrNull {
+        it.name == "setHideIgnoredMessagesEnabled" &&
+            it.parameterTypes.contentEquals(arrayOf(Boolean::class.javaPrimitiveType))
+    }
+    val ignored = if (ignore != null && setIgnore != null) {
+        runCatching { ignore.invoke(FeatureFlags) as Boolean }.getOrNull()?.let { current ->
+            ChatFilterToggle(current) { checked ->
+                setIgnore.invoke(FeatureFlags, checked)
+                scope.ui.refreshMessages()
+            }
+        }
+    } else null
+    return blocked to ignored
+}
+
+internal fun SuperPlugin.settingsView(
+    context: Context,
+    inset: Boolean = true,
+    filters: Pair<ChatFilterToggle, ChatFilterToggle?> = chatFilterControls(),
+) = context.column().apply {
     if (inset) setPadding(dp(16), 0, dp(16), dp(24))
-    val switches = group()
-    for (feature in Feature.entries) {
+
+    fun MessageMenuGroup.addFeature(feature: Feature) {
         val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        switches.addView(row, -1, -2)
+        addView(row, -1, -2)
         val toggle = row.toggle(feature.title, active(feature), feature.hint)
         row.getChildAt(0).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        val hasOptions = feature != Feature.GUARD && feature != Feature.BLUR
+        if (!hasOptions) {
+            toggle.setOnCheckedChangeListener { _, checked ->
+                if (!change(feature, checked)) toggle.isChecked = active(feature)
+            }
+            return
+        }
         val gear = context.iconButton("${feature.title} settings") {
             if (active(feature)) options(feature)
         }.apply {
             setImageResource(R.drawable.ic_settings_24dp)
-            visibility = if (toggle.isChecked && feature !in setOf(Feature.GUARD, Feature.BLUR)) View.VISIBLE else View.GONE
+            visibility = if (toggle.isChecked) View.VISIBLE else View.GONE
         }
         row.addView(gear, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(4) })
         toggle.setOnCheckedChangeListener { _, checked ->
             if (!change(feature, checked)) toggle.isChecked = active(feature)
-            gear.visibility = if (active(feature) && feature !in setOf(Feature.GUARD, Feature.BLUR)) View.VISIBLE else View.GONE
+            gear.visibility = if (active(feature)) View.VISIBLE else View.GONE
         }
     }
-    group().addView(context.action("Chat filters") {
-        scope.dialogs.page("Chat filters", "SuperPlugin") { page ->
-            page.column().apply {
-                val filters = group()
-                filters.toggle("No Blocked Messages", FeatureFlags.hideBlockedMessagesEnabled(),
-                    "Hide blocked-message groups in chat").setOnCheckedChangeListener { _, checked ->
-                    FeatureFlags.setHideBlockedMessagesEnabled(checked)
-                    scope.ui.refreshMessages()
-                }
-                // The distributed API 3 SDK predates the separate ignored-message flag.
-                // On older hosts, omission is better than changing the blocked-message preference.
-                val ignore = FeatureFlags::class.java.methods.firstOrNull {
-                    it.name == "hideIgnoredMessagesEnabled" && it.parameterCount == 0
-                }
-                val setIgnore = FeatureFlags::class.java.methods.firstOrNull {
-                    it.name == "setHideIgnoredMessagesEnabled" &&
-                        it.parameterTypes.contentEquals(arrayOf(Boolean::class.javaPrimitiveType))
-                }
-                if (ignore != null && setIgnore != null) {
-                    val current = runCatching { ignore.invoke(FeatureFlags) as Boolean }.getOrNull()
-                    if (current != null) filters.toggle("Hide Ignored Messages", current,
-                        "Also hide ignored-message groups").setOnCheckedChangeListener { _, checked ->
-                        setIgnore.invoke(FeatureFlags, checked)
-                        scope.ui.refreshMessages()
-                    }
-                }
-            }
+
+    group("Profile & Appearance").apply {
+        addFeature(Feature.RPC)
+        addFeature(Feature.FONTS)
+    }
+    group("Servers").apply {
+        addFeature(Feature.CROWN)
+        addFeature(Feature.MEMBERS)
+        addFeature(Feature.INFO)
+        addFeature(Feature.LIST)
+    }
+    group("Chat & Media").apply {
+        addFeature(Feature.MENTIONS)
+        addFeature(Feature.VOICE_AUDIO)
+    }
+    group("Chat Safety").apply {
+        addFeature(Feature.BLUR)
+        addFeature(Feature.GUARD)
+        toggle("No Blocked Messages", filters.first.checked, "Hide blocked-message groups in chat")
+            .setOnCheckedChangeListener { _, checked -> filters.first.onChecked(checked) }
+        filters.second?.let { ignored ->
+            toggle("Hide Ignored Messages", ignored.checked, "Hide ignored-message groups in chat")
+                .setOnCheckedChangeListener { _, checked -> ignored.onChecked(checked) }
         }
-    })
+    }
 }
 
 private fun SuperPlugin.options(feature: Feature) {

@@ -31,8 +31,8 @@ android {
         applicationId = "mmaarij123.axycord.superplugin"
         minSdk = 23
         targetSdk = 36
-        versionCode = 6
-        versionName = "4.0"
+        versionCode = 7
+        versionName = "4.1"
     }
 
     signingConfigs {
@@ -87,4 +87,8 @@ dependencies {
     testImplementation("androidx.recyclerview:recyclerview:1.4.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.17")
+}
+
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
 }
