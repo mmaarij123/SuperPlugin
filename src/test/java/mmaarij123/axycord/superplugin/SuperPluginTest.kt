@@ -6,6 +6,11 @@ import android.view.LayoutInflater
 import android.widget.LinearLayout
 import com.discord.R
 import com.discord.widgets.chat.list.actions.MessageMenuGroup
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.widget.ImageButton
+import com.discord.utilities.textprocessing.spans.BlockBackgroundSpan
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
@@ -51,6 +56,64 @@ class SuperPluginTest {
             next.copy(versionCode = 5, id = "different"), next.copy(versionCode = 3, packageName = "different"),
             next.copy(versionCode = 4, pluginApiMinimum = 99))))
         assertNull(latest(emptyList()))
+    }
+
+    @Test fun googleFonts() {
+        val items = GoogleFonts.parse("""{"familyMetadataList":[
+            {"family":"Roboto Mono","fonts":{"400":{}}},
+            {"family":"Roboto","fonts":{"400":{}}},
+            {"family":"Buda","fonts":{"300":{}}},{}]}""")
+        assertEquals(listOf("Roboto", "Roboto Mono"), GoogleFonts.search(items, " ROBOTO ").map { it.name })
+        assertEquals("300", GoogleFonts.search(items, "bud").single().weight)
+        assertTrue(GoogleFonts.search(items, "missing").isEmpty())
+        val url = "https://fonts.gstatic.com/s/roboto/v51/abc-12.ttf"
+        assertEquals(url, GoogleFonts.fontUrl("src: url($url) format('truetype');"))
+        assertThrows(IllegalArgumentException::class.java) { GoogleFonts.fontUrl("url(https://evil.test/s/a.ttf)") }
+    }
+
+    @Test fun separateFontsRestoreAndPreserveCode() {
+        val context = RuntimeEnvironment.getApplication()
+        val body = TextView(context)
+        val original = body.typeface
+        val block = BlockBackgroundSpan(0,0,1,1,0)
+        body.text = SpannableString("msg code").apply {
+            setSpan(block, 4, 8, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        val fonts = FontViews()
+        fonts.main = Typeface.SERIF
+        fonts.code = Typeface.MONOSPACE
+        repeat(3) { fonts.applyTo(body) }
+        assertEquals(Typeface.create(Typeface.SERIF, original?.style ?: 0), body.typeface)
+        fun spans() = (body.text as Spanned).getSpans(0, 8, FontViews.CodeFont::class.java)
+        val font = spans().single()
+        assertEquals(4, (body.text as Spanned).getSpanStart(font))
+        assertEquals(Typeface.MONOSPACE, font.face)
+        val next = TextView(context)
+        val nextOriginal = next.typeface
+        fonts.onChildViewAttachedToWindow(next)
+        assertEquals(body.typeface, next.typeface)
+        fonts.reset()
+        assertEquals(nextOriginal, next.typeface)
+        assertEquals(original, body.typeface)
+        assertTrue(spans().isEmpty())
+        assertEquals(8, (body.text as Spanned).getSpanEnd(block))
+        assertEquals("msg code", body.text.toString())
+    }
+
+    @Test fun infoImmediatelyAfterMarkAsRead() {
+        val context = RuntimeEnvironment.getApplication()
+        R.style.MessageMenu_Row = android.R.style.TextAppearance_Material_Medium
+        val group = context.column()
+        val mark = TextView(context)
+        group.addView(mark)
+        val mute = TextView(context)
+        group.addView(mute)
+        var clicked = false
+        val info = insertInfo(mark) { clicked = true }
+        assertSame(info, group.getChildAt(1))
+        assertSame(mute, group.getChildAt(2))
+        info.performClick()
+        assertTrue(clicked)
     }
 
     @Test fun mentions() {
@@ -101,10 +164,20 @@ class SuperPluginTest {
             }
         }
         val ui = fake<PluginUi> { name, _ -> if (name.startsWith("register")) PluginRegistration {} else null }
+        var page = ""
+        var renderPage: ((Context) -> View)? = null
+        val dialogs = fake<PluginDialogs> { name, args ->
+            assertEquals("page", name)
+            page = args[0] as String
+            @Suppress("UNCHECKED_CAST")
+            renderPage = args[2] as (Context) -> View
+            null
+        }
         plugin.scope = fake<PluginScope> { name, _ -> when (name) {
-            "getManifest" -> pluginManifest(PACKAGE_ID, "SuperPlugin", "1.0.1", 3) { axycordVersionMinimum = 3; axycordVersionMaximumExclusive = 4 }
+            "getManifest" -> pluginManifest(PACKAGE_ID, "SuperPlugin", "2.0", 4) { axycordVersionMinimum = 3; axycordVersionMaximumExclusive = 4 }
             "getSettings" -> settings
             "getUi" -> ui
+            "getDialogs" -> dialogs
             "getApplicationContext" -> app
             else -> error(name)
         } }
@@ -119,7 +192,7 @@ class SuperPluginTest {
         R.style.ChannelSettings_Label = android.R.style.TextAppearance_Material_Subhead
         R.style.MessageMenu_Row = android.R.style.TextAppearance_Material_Medium
         R.drawable.message_menu_group_bg = android.R.color.darker_gray
-        R.drawable.ic_controller_24dp = android.R.drawable.ic_menu_edit
+        R.drawable.ic_settings_24dp = android.R.drawable.ic_menu_edit
         R.drawable.ic_channels_24dp = android.R.drawable.ic_menu_sort_by_size
         R.drawable.ic_menu_chevron = android.R.drawable.ic_media_next
         R.drawable.ic_refresh_white_a60_24dp = android.R.drawable.ic_popup_sync
@@ -142,14 +215,44 @@ class SuperPluginTest {
             override fun getSystemService(name: String): Any? =
                 if (name == Context.LAYOUT_INFLATER_SERVICE) rows else super.getSystemService(name)
         }
+        R.id.menu_settings_search = View.generateViewId()
+        val toolbar = androidx.appcompat.widget.Toolbar(android.view.ContextThemeWrapper(app, androidx.appcompat.R.style.Theme_AppCompat))
+        toolbar.menu.add(0, R.id.menu_settings_search, 0, "Search")
+            .setActionView(ImageButton(toolbar.context).apply {
+                id = R.id.menu_settings_search
+                minimumWidth = dp(48)
+            }).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+        val integration = HostUi(plugin)
+        fun layoutBar() {
+            toolbar.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(112, View.MeasureSpec.EXACTLY))
+            toolbar.layout(0, 0, 780, 112)
+        }
+        layoutBar()
+        repeat(2) { integration.toolbar(toolbar) }
+        layoutBar()
+        val shortcut = (0 until toolbar.childCount).map { toolbar.getChildAt(it) }
+            .single { it.contentDescription == "SuperPlugin" }
+        assertTrue(shortcut.width > 0)
+        val search = toolbar.findViewById<View>(R.id.menu_settings_search)
+        assertTrue(shortcut.right <= (search.parent as View).left + search.left)
+        shortcut.performClick()
+        assertEquals("SuperPlugin", page)
+        integration.detach(null)
+        assertNull(shortcut.parent)
+        assertNotNull(search.parent)
+
         val screen = plugin.settingsView(host)
         assertNull(screen.background)
-        assertEquals(3, (0 until screen.childCount).count { screen.getChildAt(it) is MessageMenuGroup })
+        assertEquals(2, (0 until screen.childCount).count { screen.getChildAt(it) is MessageMenuGroup })
         assertEquals(host.color(android.R.attr.textColorSecondary), host.label("Members").currentTextColor)
         fun views(v: View): List<View> = listOf(v) + if (v is ViewGroup)
             (0 until v.childCount).flatMap { views(v.getChildAt(it)) } else emptyList()
         val toggles = views(screen).filterIsInstance<Switch>()
-        assertEquals(6, toggles.size)
+        assertEquals(7, toggles.size)
+        val gears = views(screen).filterIsInstance<ImageButton>()
+        assertEquals(7, gears.size)
+        assertTrue(gears.all { it.visibility == View.GONE })
         assertTrue(toggles.none { it.isChecked })
         toggles[3].performClick()
         toggles[4].performClick()
@@ -159,14 +262,26 @@ class SuperPluginTest {
         val update = actions.single { it.text == "Check for updates" }
         assertNotNull(update.compoundDrawablesRelative[0])
         assertNotNull(update.compoundDrawablesRelative[2])
-        actions.single { it.text == "Sidebar · Both counts" }.performClick()
-        assertEquals("1", state["mode"])
+        assertFalse(actions.any { it.text == "Customize" })
+        assertEquals(View.VISIBLE, gears[3].visibility)
+        gears[3].performClick()
+        assertEquals("Mention Avatars", page)
+        views(renderPage!!(host)).filterIsInstance<Switch>().single().performClick()
+        assertEquals(false, state["roleIcons"])
+        toggles[6].performClick()
+        gears[6].performClick()
+        assertEquals("Font Changer", page)
+        val inputs = views(renderPage!!(host)).filterIsInstance<android.widget.EditText>()
+        assertEquals(2, inputs.size)
+        toggles[6].performClick()
+        assertEquals(View.GONE, gears[6].visibility)
         screen.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY), 0)
         screen.layout(0, 0, 780, screen.measuredHeight)
         val bitmap = Bitmap.createBitmap(780, screen.height, Bitmap.Config.ARGB_8888)
         screen.draw(Canvas(bitmap))
         File("build").resolve("settings.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         toggles[3].performClick()
+        assertEquals(View.GONE, gears[3].visibility)
         assertEquals(false, state["MENTIONS"])
         assertEquals(true, state["INFO"])
     }

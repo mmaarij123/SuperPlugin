@@ -7,7 +7,7 @@ import mmaarij.axycord.plugins.api.PluginScope
 import java.text.DateFormat
 import java.util.Date
 
-internal fun stats(guild: Guild): String {
+internal fun stats(guild: Guild, showOnline: Boolean = true, showVoice: Boolean = true): String {
     val channel = StoreStream.getChannelsSelected().getSelectedChannel()
     val groups = if (channel?.guildId == guild.id)
         StoreStream.getChannelMembers().getChannelMemberList(guild.id, channel.id).groups else emptyList()
@@ -16,13 +16,18 @@ internal fun stats(guild: Guild): String {
     val online = if (groups.isNotEmpty()) groups.sumOf { if (it.id == "offline") 0 else it.count }
         else guild.approximatePresenceCount.takeIf { it > 0 }
     val voice = StoreStream.getVoiceStates().get()[guild.id].orEmpty().size
-    return "${online ?: "–"} online  ·  ${total ?: "–"} total  ·  $voice in voice"
+    return listOfNotNull(
+        if (showOnline) "${online ?: "–"} online" else null,
+        "${total ?: "–"} total",
+        if (showVoice) "$voice in voice" else null
+    ).joinToString("  ·  ")
 }
 
 internal fun showServer(scope: PluginScope, id: Long, brief: Boolean) {
     val guilds = StoreStream.getGuilds()
     val guild = guilds.getGuild(id) ?: return scope.dialogs.alert("Server Info", "Server data is unavailable.")
-    if (brief) return scope.dialogs.alert(guild.name, stats(guild))
+    if (brief) return scope.dialogs.alert(guild.name, stats(guild,
+        scope.settings.getBoolean("online", true), scope.settings.getBoolean("voice", true)))
     val users = StoreStream.getUsers().getUsers()
     val owner = users[guild.ownerId]?.username?.let { "@$it" } ?: guild.ownerId.toString()
     val members = guilds.getMembers()[id].orEmpty()
@@ -53,9 +58,11 @@ internal fun showServer(scope: PluginScope, id: Long, brief: Boolean) {
             pair("Verification", guild.verificationLevel.name.lowercase().replace('_', ' '))
             guild.preferredLocale?.let { pair("Language", it) }
             guild.vanityUrlCode?.let { pair("Vanity invite", "discord.gg/$it") }
-            pair("Friends in cache", names(social.getRelationships().filterValues { it == 1 }.keys))
-            pair("Blocked in cache", names(social.getRelationships().filterValues { it == 2 }.keys))
-            pair("Ignored in cache", names(social.getIgnoredUserIds()))
+            if (scope.settings.getBoolean("contacts", true)) {
+                pair("Friends in cache", names(social.getRelationships().filterValues { it == 1 }.keys))
+                pair("Blocked in cache", names(social.getRelationships().filterValues { it == 2 }.keys))
+                pair("Ignored in cache", names(social.getIgnoredUserIds()))
+            }
         }
     }
 }

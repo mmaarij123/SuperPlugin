@@ -10,6 +10,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.CompoundButton
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
@@ -115,31 +116,70 @@ internal fun LinearLayout.field(title: String, value: String, hintText: String =
     }
 }
 
-internal fun SuperPlugin.settingsView(context: Context) = context.column().apply {
-    setPadding(dp(16), 0, dp(16), dp(24))
-    val switches = group()
-    val controls = Feature.entries.associateWith { feature ->
-        val toggle = switches.toggle(feature.title, active(feature), feature.hint)
-        toggle.setOnCheckedChangeListener { _, checked ->
-            if (checked == active(feature)) return@setOnCheckedChangeListener
-            if (feature == Feature.RPC && checked && readRpc().optString("name").isBlank()) {
-                toggle.isChecked = false
-                editRpc { toggle.isChecked = active(feature) }
-            } else if (!change(feature, checked)) toggle.isChecked = active(feature)
-        }
-        toggle
+internal fun Context.iconButton(label: String, onTap: () -> Unit) =
+    ImageButton(this, null, android.R.attr.actionButtonStyle).apply {
+        contentDescription = label
+        imageTintList = android.content.res.ColorStateList.valueOf(context.color(R.attr.colorInteractiveNormal))
+        setOnClickListener { onTap() }
     }
-    group("Customize").apply {
-        addView(context.action("Edit presence", R.drawable.ic_controller_24dp) {
-            editRpc { controls.getValue(Feature.RPC).isChecked = active(Feature.RPC) }
-        })
-        var mode = Indicators.entries.getOrNull(scope.settings.getString("mode").toIntOrNull() ?: 0) ?: Indicators.BOTH
-        addView(context.action("Sidebar · ${mode.label}", R.drawable.ic_channels_24dp) {
-            mode = Indicators.entries[(mode.ordinal + 1) % Indicators.entries.size]
-            it.text = "Sidebar · ${mode.label}"
-            scope.settings.putString("mode", mode.ordinal.toString())
-            if (active(Feature.LIST)) refreshPanels()
-        })
+
+internal fun SuperPlugin.settingsView(context: Context, inset: Boolean = true) = context.column().apply {
+    if (inset) setPadding(dp(16), 0, dp(16), dp(24))
+    val switches = group()
+    for (feature in Feature.entries) {
+        val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        switches.addView(row, -1, -2)
+        val toggle = row.toggle(feature.title, active(feature), feature.hint)
+        row.getChildAt(0).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        val gear = context.iconButton("${feature.title} settings") {
+            if (active(feature)) options(feature)
+        }.apply {
+            setImageResource(R.drawable.ic_settings_24dp)
+            visibility = if (toggle.isChecked) View.VISIBLE else View.GONE
+        }
+        row.addView(gear, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(4) })
+        toggle.setOnCheckedChangeListener { _, checked ->
+            if (!change(feature, checked)) toggle.isChecked = active(feature)
+            gear.visibility = if (active(feature)) View.VISIBLE else View.GONE
+        }
     }
     group("Updates").addView(updateButton(context))
+}
+
+private fun SuperPlugin.options(feature: Feature) {
+    if (feature == Feature.RPC) return editRpc()
+    if (feature == Feature.FONTS) return fonts.open()
+    scope.dialogs.page(feature.title, "SuperPlugin") { context ->
+        context.column().apply {
+            val rows = group()
+            fun option(key: String, title: String) {
+                rows.toggle(title, scope.settings.getBoolean(key, true)).setOnCheckedChangeListener { _, checked ->
+                    scope.settings.putBoolean(key, checked)
+                    refresh(feature)
+                }
+            }
+            when (feature) {
+                Feature.CROWN -> {
+                    option("chatCrown", "Show in chat")
+                    option("memberCrown", "Show in the member list")
+                }
+                Feature.MEMBERS -> {
+                    option("online", "Show online count")
+                    option("voice", "Show voice count")
+                }
+                Feature.MENTIONS -> option("roleIcons", "Include role icons")
+                Feature.INFO -> option("contacts", "Show friends, blocked and ignored users")
+                Feature.LIST -> {
+                    var mode = Indicators.entries.getOrNull(scope.settings.getString("mode").toIntOrNull() ?: 0) ?: Indicators.BOTH
+                    rows.addView(context.action("Sidebar · ${mode.label}", R.drawable.ic_channels_24dp) {
+                        mode = Indicators.entries[(mode.ordinal + 1) % Indicators.entries.size]
+                        it.text = "Sidebar · ${mode.label}"
+                        scope.settings.putString("mode", mode.ordinal.toString())
+                        refresh(feature)
+                    })
+                }
+                else -> Unit
+            }
+        }
+    }
 }

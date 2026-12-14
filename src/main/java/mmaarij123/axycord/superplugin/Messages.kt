@@ -25,6 +25,7 @@ internal val mentionPattern = Regex("""<@([!&]?)([0-9]{1,19})>""")
 internal class Messages {
     var crown = false
     var avatars = false
+    var roles = true
     private val images = LruCache<String, Bitmap>(96)
     private val waiting = mutableMapOf<String, MutableList<WeakReference<TextView>>>()
     private val loads = mutableMapOf<String, rx.Subscription>()
@@ -55,6 +56,7 @@ internal class Messages {
             val names: List<String>
             val url: String?
             if (match.groupValues[1] == "&") {
+                if (!roles) continue
                 val role = guilds.getRoles()[guildId]?.get(id) ?: continue
                 names = listOf(role.name)
                 url = role.icon?.let { IconUtils.getRoleIconUrl(id, it, 64) }

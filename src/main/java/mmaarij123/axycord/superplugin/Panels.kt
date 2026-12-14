@@ -7,6 +7,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import androidx.fragment.app.FragmentActivity
+import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.RecyclerView
 import com.discord.R
 import com.discord.api.presence.ClientStatus
@@ -22,7 +24,9 @@ internal enum class Indicators(val label: String) {
 internal fun online(status: ClientStatus?) =
     status == ClientStatus.ONLINE || status == ClientStatus.IDLE || status == ClientStatus.DND
 
-internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver.OnGlobalLayoutListener {
+internal class Panels(private val plugin: SuperPlugin) : Application.ActivityLifecycleCallbacks, ViewTreeObserver.OnGlobalLayoutListener {
+    private val host = HostUi(plugin)
+    private var manager: FragmentManager? = null
     private var app: Application? = null
     private var root: View? = null
     private var members = false
@@ -41,16 +45,24 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = markOwner()
     }
 
+    fun start(scope: PluginScope, context: android.content.Context) {
+        app = scope.applicationContext as Application
+        app?.registerActivityLifecycleCallbacks(this)
+        if (context is Activity) onActivityResumed(context)
+    }
+
+    fun updateSheets() = host.refresh()
+
+    fun redraw() {
+        onGlobalLayout()
+        updateSheets()
+    }
+
     fun configure(scope: PluginScope, members: Boolean, servers: Boolean, crown: Boolean) {
-        close()
+        resetPanels()
         this.members = members
         this.servers = servers
         this.crown = crown
-        if (!members && !servers && !crown) return
-        app = scope.applicationContext as Application
-        app?.registerActivityLifecycleCallbacks(this)
-        scope.runOnMainThread { if (it is Activity && app != null) onActivityResumed(it) }
-
         if (servers) {
             val mode = Indicators.entries.getOrNull(scope.settings.getString("mode").toIntOrNull() ?: 0) ?: Indicators.BOTH
             val friends = StoreStream.getUserRelationships().observeForType(1)
@@ -65,6 +77,8 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
             }) { serverText = it }
         }
         if (members || crown) {
+            val online = scope.settings.getBoolean("online", true)
+            val voice = scope.settings.getBoolean("voice", true)
             watch(StoreStream.getChannelsSelected().observeSelectedChannel().switchMap { channel ->
                 val guildId = channel?.guildId ?: 0L
                 if (guildId == 0L || channel == null) Observable.just(0L to "")
@@ -74,7 +88,7 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
                     StoreStream.getChannelMembers().observeChannelMemberList(guildId, channel.id),
                     StoreStream.getVoiceStates().observe(guildId)
                 ) { guild, _, _, _ ->
-                    (guild?.ownerId ?: 0L) to if (members && guild != null) stats(guild) else ""
+                    (guild?.ownerId ?: 0L) to if (members && guild != null) stats(guild, online, voice) else ""
                 }
             }) { (owner, text) ->
                 ownerId = owner
@@ -101,6 +115,8 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
         if (root === decor) return
         detach()
         root = decor
+        manager = (activity as? FragmentActivity)?.supportFragmentManager
+        manager?.let(host::attach)
         decor.viewTreeObserver.addOnGlobalLayoutListener(this)
         onGlobalLayout()
     }
@@ -108,6 +124,8 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
     // The drawers are inflated lazily, sometimes long after the activity resumes.
     override fun onGlobalLayout() {
         val decor = root ?: return
+        host.toolbar(decor)
+        plugin.fonts.applyTo(decor)
         if (servers) {
             val list = serverStrip?.list?.takeIf { it.isAttachedToWindow }
                 ?: decor.findViewById<View>(R.id.guild_list) as? RecyclerView
@@ -144,9 +162,12 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
     }
 
     private fun strip(old: Strip?, list: RecyclerView?, title: String): Strip? {
-        if (old?.list === list && old?.title == title) return old
+        if (old?.list === list && old?.title == title) {
+            plugin.fonts.applyTo(old.label)
+            return old
+        }
         old?.remove()
-        return if (list != null && title.isNotEmpty()) Strip(list, title) else null
+        return if (list != null && title.isNotEmpty()) Strip(list, title).also { plugin.fonts.applyTo(it.label) } else null
     }
 
     internal class Strip(val list: RecyclerView, val title: String) {
@@ -199,6 +220,12 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
     private fun detach() {
         root?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnGlobalLayoutListener(this)
         root = null
+        host.detach(manager)
+        manager = null
+        removeStrips()
+    }
+
+    private fun removeStrips() {
         memberStrip?.remove()
         memberStrip = null
         serverStrip?.remove()
@@ -211,9 +238,14 @@ internal class Panels : Application.ActivityLifecycleCallbacks, ViewTreeObserver
     fun close() {
         app?.unregisterActivityLifecycleCallbacks(this)
         app = null
+        detach()
+        resetPanels()
+    }
+
+    private fun resetPanels() {
         generation++
         subscriptions.clear()
-        detach()
+        removeStrips()
         memberText = ""
         serverText = ""
         ownerId = 0L

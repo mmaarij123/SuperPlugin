@@ -58,7 +58,7 @@ internal fun JSONObject.activity(): PluginActivity {
     }
 }
 
-internal fun SuperPlugin.editRpc(saved: () -> Unit) {
+internal fun SuperPlugin.editRpc() {
     val data = readRpc()
     scope.dialogs.page("Custom RPC", "SuperPlugin") { context ->
         context.column().apply {
@@ -103,18 +103,16 @@ internal fun SuperPlugin.editRpc(saved: () -> Unit) {
                 pad(0, 10)
             }
             addView(status)
-            group().addView(context.action(if (active(Feature.RPC)) "Save changes" else "Save and enable") {
+            group().addView(context.action("Save changes") {
                 val next = JSONObject().put("type", type.name).put("elapsed", elapsed.isChecked)
                 fields.forEach { (key, input) -> next.put(key, input.text.toString().trim()) }
                 try {
+                    require(active(Feature.RPC)) { "Enable Custom RPC before saving." }
                     val activity = next.activity()
                     scope.activities.setActivity(activity)
                     scope.settings.putString("presence", next.toString())
-                    enableSavedRpc()
-                    saved()
                     status.setTextColor(context.color(R.attr.colorTextPositive))
                     status.text = "Presence saved and enabled."
-                    it.text = "Save changes"
                 } catch (e: IllegalArgumentException) {
                     status.setTextColor(context.color(R.attr.colorTextDanger))
                     status.text = e.message

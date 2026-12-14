@@ -18,22 +18,18 @@ internal enum class Feature(val title: String, val hint: String? = null) {
     CROWN("Force Owner Crown"),
     MEMBERS("Member Count"),
     MENTIONS("Mention Avatars"),
-    INFO("Server Info", "Long-press a server for details"),
-    LIST("Server List Indicators", "Show online friends and servers in the sidebar")
+    INFO("Server Info", "Open server details below Mark As Read"),
+    LIST("Server List Indicators", "Show online friends and servers in the sidebar"),
+    FONTS("Font Changer", "Choose Google Fonts for the app and code blocks")
 }
 
 class SuperPlugin : AxycordPlugin {
     internal lateinit var scope: PluginScope
     internal var updateJob: rx.Subscription? = null
-    internal fun enableSavedRpc() {
-        enabled.add(Feature.RPC)
-        scope.settings.putBoolean(Feature.RPC.name, true)
-    }
-
+    internal val fonts = FontChanger(this)
     private val messages = Messages()
-    private val panels = Panels()
+    private val panels = Panels(this)
     private var decorator: PluginRegistration? = null
-    private var info: PluginRegistration? = null
     private var counts: PluginRegistration? = null
     private val enabled = mutableSetOf<Feature>()
 
@@ -42,6 +38,7 @@ class SuperPlugin : AxycordPlugin {
     override fun start(scope: PluginScope): Completable = Completable.fromAction {
         this.scope = scope
         scope.runOnMainThread {
+            panels.start(scope, it)
             for (feature in Feature.entries) {
                 if (scope.settings.getBoolean(feature.name)) change(feature, true)
             }
@@ -54,7 +51,8 @@ class SuperPlugin : AxycordPlugin {
         if (on == active(feature)) return true
         if (feature == Feature.RPC) {
             try {
-                if (on) scope.activities.setActivity(readRpc().activity()) else scope.activities.clearActivity()
+                if (!on) scope.activities.clearActivity()
+                else if (readRpc().optString("name").isNotBlank()) scope.activities.setActivity(readRpc().activity())
             } catch (e: IllegalArgumentException) {
                 Toast.makeText(scope.applicationContext, e.message, Toast.LENGTH_LONG).show()
                 scope.settings.putBoolean(feature.name, false)
@@ -62,53 +60,52 @@ class SuperPlugin : AxycordPlugin {
             }
         }
         if (on) enabled.add(feature) else enabled.remove(feature)
-        when (feature) {
-            Feature.RPC -> Unit
-            Feature.INFO -> {
-                info?.unregister()
-                info = if (on) menu("server_info", "Server Info", false) else null
-            }
-            Feature.MEMBERS, Feature.LIST, Feature.CROWN, Feature.MENTIONS -> {
-                if (feature == Feature.MEMBERS) {
-                    counts?.unregister()
-                    counts = if (on) menu("member_count", "Member Count", true) else null
-                }
-                if (feature != Feature.MENTIONS) refreshPanels()
-                if (feature == Feature.CROWN || feature == Feature.MENTIONS) {
-                    messages.crown = active(Feature.CROWN)
-                    messages.avatars = active(Feature.MENTIONS)
-                    if (!messages.avatars) messages.clear()
-                    if (messages.crown || messages.avatars) {
-                        if (decorator == null) decorator = scope.ui.registerMessageDecorator(
-                            pluginMessageDecorator("superplugin", messages::decorate)
-                        )
-                    } else {
-                        decorator?.unregister()
-                        decorator = null
-                    }
-                    scope.ui.refreshMessages()
-                }
-            }
+        if (feature == Feature.MEMBERS) {
+            counts?.unregister()
+            counts = if (on) scope.ui.registerContextMenuItem(
+                pluginContextMenuItem("member_count", "Member Count", PluginContextMenuSurface.GUILD, onClick = { target ->
+                    target.guildId?.let { showServer(scope, it, true) }
+                })
+            ) else null
         }
+        refresh(feature)
         if (scope.settings.getBoolean(feature.name) != on) scope.settings.putBoolean(feature.name, on)
         return true
     }
 
-    private fun menu(id: String, title: String, brief: Boolean) = scope.ui.registerContextMenuItem(
-        pluginContextMenuItem(id, title, PluginContextMenuSurface.GUILD, onClick = { target ->
-            target.guildId?.let { showServer(scope, it, brief) }
-        })
-    )
-
-    internal fun refreshPanels() {
-        panels.configure(scope, active(Feature.MEMBERS), active(Feature.LIST), active(Feature.CROWN))
+    internal fun refresh(feature: Feature) {
+        val settings = scope.settings
+        if (feature == Feature.FONTS) fonts.configure(active(feature))
+        if (feature == Feature.INFO) panels.updateSheets()
+        if (feature == Feature.MEMBERS || feature == Feature.LIST || feature == Feature.CROWN) {
+            panels.configure(scope, active(Feature.MEMBERS), active(Feature.LIST),
+                active(Feature.CROWN) && settings.getBoolean("memberCrown", true))
+        }
+        if (feature == Feature.CROWN || feature == Feature.MENTIONS) {
+            messages.crown = active(Feature.CROWN) && settings.getBoolean("chatCrown", true)
+            messages.avatars = active(Feature.MENTIONS)
+            messages.roles = settings.getBoolean("roleIcons", true)
+            if (!messages.avatars) messages.clear()
+            if (messages.crown || messages.avatars) {
+                if (decorator == null) decorator = scope.ui.registerMessageDecorator(
+                    pluginMessageDecorator("superplugin", messages::decorate)
+                )
+            } else {
+                decorator?.unregister()
+                decorator = null
+            }
+            scope.ui.refreshMessages()
+        }
     }
+
+    internal fun redraw() = panels.redraw()
 
     override fun stop(): Completable = Completable.fromAction {
         // Axycord removes registered contributions and activities when it closes the scope.
         Handler(Looper.getMainLooper()).post {
             updateJob?.unsubscribe()
             panels.close()
+            fonts.configure(false)
             messages.clear()
             decorator = null
             enabled.clear()
