@@ -116,6 +116,35 @@ class SuperPluginTest {
         assertTrue(clicked)
     }
 
+    @Test fun voiceSaveIsBelowCopyLink() {
+        val context = RuntimeEnvironment.getApplication()
+        R.style.MessageMenu_Row = android.R.style.TextAppearance_Material_Medium
+        R.attr.colorInteractiveNormal = android.R.attr.textColorSecondary
+        val group = context.column()
+        val copy = TextView(context)
+        val next = TextView(context)
+        group.addView(copy)
+        group.addView(next)
+        var saved = 0
+        val row = insertAudio(copy) { saved++ }
+        assertEquals("Save Audio", row.text.toString())
+        assertNotNull(row.compoundDrawablesRelative[0])
+        assertSame(row, group.getChildAt(1))
+        assertSame(next, group.getChildAt(2))
+        row.performClick()
+        assertEquals(1, saved)
+        assertEquals("voice-31.ogg", audioName(31, "../../voice.OGG"))
+        assertEquals("voice-31.m4a", audioName(31, "note.m4a"))
+        assertEquals("voice-31.ogg", audioName(31, "payload.apk"))
+    }
+
+    @Test fun massMentionsIgnoreCodeAndPartialTokens() {
+        assertEquals(listOf("@here", "@everyone"), massMentions("@here, @everyone! @here"))
+        assertEquals(emptyList<String>(), massMentions("someone@here.io @hereafter @everyone2 <@12> \\@here `@here`"))
+        assertEquals(listOf("@everyone"), massMentions("```\n@here\n```\n@everyone"))
+    }
+
+
     @Test fun mentions() {
         val input = "Hi <@1> <@!22> <@&333> <#42> @here"
         assertEquals(listOf("1", "22", "333"), mentionPattern.findAll(input).map { it.groupValues[2] }.toList())
@@ -249,9 +278,9 @@ class SuperPluginTest {
         fun views(v: View): List<View> = listOf(v) + if (v is ViewGroup)
             (0 until v.childCount).flatMap { views(v.getChildAt(it)) } else emptyList()
         val toggles = views(screen).filterIsInstance<Switch>()
-        assertEquals(7, toggles.size)
+        assertEquals(9, toggles.size)
         val gears = views(screen).filterIsInstance<ImageButton>()
-        assertEquals(7, gears.size)
+        assertEquals(9, gears.size)
         assertTrue(gears.all { it.visibility == View.GONE })
         assertTrue(toggles.none { it.isChecked })
         toggles[3].performClick()

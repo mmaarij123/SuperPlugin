@@ -20,13 +20,15 @@ internal enum class Feature(val title: String, val hint: String? = null) {
     MENTIONS("Mention Avatars"),
     INFO("Server Info", "Open server details below Mark As Read"),
     LIST("Server List Indicators", "Show online friends and servers in the sidebar"),
-    FONTS("Font Changer", "Choose Google Fonts for the app and code blocks")
+    FONTS("Font Changer", "Choose Google Fonts for the app and code blocks"), VOICE_AUDIO("Voice Message Downloader", "Save voice notes to a folder you choose"), GUARD("Mention Guard", "Confirm before sending @everyone or @here")
 }
 
 class SuperPlugin : AxycordPlugin {
     internal lateinit var scope: PluginScope
     internal var updateJob: rx.Subscription? = null
     internal val fonts = FontChanger(this)
+    internal val voice = VoiceAudio(this)
+    internal val guard = MentionGuard(this)
     private val messages = Messages()
     private val panels = Panels(this)
     private var decorator: PluginRegistration? = null
@@ -76,7 +78,8 @@ class SuperPlugin : AxycordPlugin {
     internal fun refresh(feature: Feature) {
         val settings = scope.settings
         if (feature == Feature.FONTS) fonts.configure(active(feature))
-        if (feature == Feature.INFO) panels.updateSheets()
+        if (feature == Feature.INFO || feature == Feature.VOICE_AUDIO || feature == Feature.GUARD) panels.updateSheets()
+        if (feature == Feature.GUARD && !active(feature)) guard.close()
         if (feature == Feature.MEMBERS || feature == Feature.LIST || feature == Feature.CROWN) {
             panels.configure(scope, active(Feature.MEMBERS), active(Feature.LIST),
                 active(Feature.CROWN) && settings.getBoolean("memberCrown", true))
@@ -104,6 +107,8 @@ class SuperPlugin : AxycordPlugin {
         // Axycord removes registered contributions and activities when it closes the scope.
         Handler(Looper.getMainLooper()).post {
             updateJob?.unsubscribe()
+            voice.close()
+            guard.close()
             panels.close()
             fonts.configure(false)
             messages.clear()

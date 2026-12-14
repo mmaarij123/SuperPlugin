@@ -1,14 +1,14 @@
-# SuperPlugin 2.0
+# SuperPlugin 3.0
 
-One installed Android plugin for [Axycord](https://github.com/Axycord/Axycord), maintained by Maarij. All seven switches start off and remember their settings independently.
+One installed Android plugin for [Axycord](https://github.com/Axycord/Axycord), maintained by Maarij. All nine switches start off and remember their settings independently.
 
 ## Install
 
 The Android package and plugin ID are both **mmaarij123.axycord.superplugin**. If you installed the original build before the package change, uninstall that copy first. Android treats the two package names as separate apps.
 
-Open **Axycord Settings → Plugins → Browse Plugins** and search for **SuperPlugin**, or install the [signed APK](https://github.com/mmaarij123/SuperPlugin/releases/download/v2.0/SuperPlugin-2.0.apk) from this repository. Approve the signing certificate in Plugins, enable SuperPlugin and open its settings. It has no launcher icon. Requires Android 6 or newer and Axycord plugin API 3.
+Open **Axycord Settings → Plugins → Browse Plugins** and search for **SuperPlugin**, or install the [signed APK](https://github.com/mmaarij123/SuperPlugin/releases/download/v3.0/SuperPlugin-3.0.apk) from this repository. Approve the signing certificate in Plugins, enable SuperPlugin and open its settings. It has no launcher icon. Requires Android 6 or newer and Axycord plugin API 3.
 
-Tap the [SuperPlugin icon](assets/superplugin.svg) beside Search in User Settings to open the same settings. Turn a feature on to reveal its gear. Tap the gear to open just that feature’s options. The settings follow Axycord’s current theme and font. Drawer counters use the current theme without painting over the panel background.
+Tap the [SuperPlugin icon](assets/superplugin.svg) beside Search in User Settings to open the same settings. Turn a feature on to reveal its gear if it has options. Tap the gear to open just that feature’s options. The settings follow Axycord’s current theme and font. Drawer counters use the current theme without painting over the panel background.
 
 ## Features
 
@@ -21,6 +21,8 @@ Tap the [SuperPlugin icon](assets/superplugin.svg) beside Search in User Setting
 | Server Info | Open the server profile sheet and tap **Server Info** just below **Mark As Read** for ownership, dates, counts, boosts, verification and cached friends, blocked and ignored users. |
 | Server List Indicators | Open the server drawer. Tap **Sidebar** in settings to cycle between both counts, online friends only and servers only. |
 | Font Changer | Search for a Google Fonts family under **Main font** or **Code block font**, then tap a result to apply it. Both fields accept any family. Clear the search and use **Restore default** to reset one choice. Turning the feature off restores both defaults and keeps your choices for next time. |
+| Voice Message Downloader | Open its gear to select a writable folder. Long-press a voice note and tap **Save Audio** just below **Copy Message Link**. It saves the original file without converting it. |
+| Mention Guard | Prompts for confirmation before sending a guild message with @everyone or @here. Cancel keeps the draft. Mentions inside code and escaped text are ignored. |
 
 These are native Android implementations of the features referenced in [NOTICE.md](NOTICE.md). Desktop RPC profile switching, streaming and party controls are outside this release. The drawers, server sheet, toolbar and code spans use Axycord internals. The main font applies to native text views, including new chat rows. Password fields, images, custom canvas text and embedded web pages retain their own rendering. Changes to Axycord internals may require an update.
 

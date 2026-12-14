@@ -135,12 +135,12 @@ internal fun SuperPlugin.settingsView(context: Context, inset: Boolean = true) =
             if (active(feature)) options(feature)
         }.apply {
             setImageResource(R.drawable.ic_settings_24dp)
-            visibility = if (toggle.isChecked) View.VISIBLE else View.GONE
+            visibility = if (toggle.isChecked && feature != Feature.GUARD) View.VISIBLE else View.GONE
         }
         row.addView(gear, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(4) })
         toggle.setOnCheckedChangeListener { _, checked ->
             if (!change(feature, checked)) toggle.isChecked = active(feature)
-            gear.visibility = if (active(feature)) View.VISIBLE else View.GONE
+            gear.visibility = if (active(feature) && feature != Feature.GUARD) View.VISIBLE else View.GONE
         }
     }
     group("Updates").addView(updateButton(context))
@@ -169,6 +169,7 @@ private fun SuperPlugin.options(feature: Feature) {
                 }
                 Feature.MENTIONS -> option("roleIcons", "Include role icons")
                 Feature.INFO -> option("contacts", "Show friends, blocked and ignored users")
+                Feature.VOICE_AUDIO -> rows.addView(voice.folderButton(context))
                 Feature.LIST -> {
                     var mode = Indicators.entries.getOrNull(scope.settings.getString("mode").toIntOrNull() ?: 0) ?: Indicators.BOTH
                     rows.addView(context.action("Sidebar · ${mode.label}", R.drawable.ic_channels_24dp) {

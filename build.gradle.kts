@@ -13,7 +13,7 @@ val releaseSigning = Properties().apply {
 axycordPlugin {
     id.set("mmaarij123.axycord.superplugin")
     entrypoint.set("mmaarij123.axycord.superplugin.SuperPlugin")
-    description.set("Custom RPC, owner crowns, member counts, mention avatars, server info, sidebar indicators and Google Fonts.")
+    description.set("Custom RPC, owner crowns, member counts, mention avatars, server info, sidebar indicators, Google Fonts, voice note downloads and mass mention confirmation.")
     // Plugin API levels, independent of the app's versionName and SDK artifact version.
     axycordVersionMinimum.set(3)
     axycordVersionMaximumExclusive.set(4)
@@ -31,8 +31,8 @@ android {
         applicationId = "mmaarij123.axycord.superplugin"
         minSdk = 23
         targetSdk = 36
-        versionCode = 4
-        versionName = "2.0"
+        versionCode = 5
+        versionName = "3.0"
     }
 
     signingConfigs {
