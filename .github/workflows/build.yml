@@ -41,10 +41,10 @@ jobs:
       - name: Check compatibility and build plugin
         run: |
           chmod +x gradlew
-          ./gradlew lintDebug assembleDebug
+          ./gradlew testDebugUnitTest lintDebug assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
-          name: axycord-example-plugin-debug
+          name: SuperPlugin-debug
           path: build/outputs/apk/debug/*.apk
           if-no-files-found: error

@@ -1,113 +1,40 @@
-# Axycord Plugin Template
+# SuperPlugin 1.0
 
-An installed-APK plugin starter for [Axycord](https://github.com/Axycord/Axycord),
-maintained by **Maarij**. The example plugin demonstrates settings, themed dialogs,
-header and composer actions, message components and interceptors, context-menu
-actions, a bottom tab, profile sections/tabs, a local `/echo` command and namespaced
-storage. It also includes a local-cache View Raw message page.
+One installed Android plugin for [Axycord](https://github.com/Axycord/Axycord), maintained by Maarij. All six switches start off and remember their settings independently.
 
-## Start a plugin
+## Install
 
-1. Click **Use this template → Create a new repository**.
-2. Install JDK 21 and Android SDK platform 37 with build-tools 36.0.0.
-3. Change the plugin ID, description and entrypoint in `build.gradle.kts`.
-4. Change `namespace` and `applicationId`, move/rename the Kotlin package, and update
-   its binding imports. The manifest's relative discovery-service name follows the namespace.
-5. Set your plugin name in `src/main/res/values/strings.xml` and replace the examples
-   with your feature. Increase `versionCode` for each installable update.
+Open **Axycord Settings → Plugins → Browse Plugins** and search for **SuperPlugin**, or install the [signed APK](https://github.com/mmaarij123/SuperPlugin/releases/download/v1.0/SuperPlugin-1.0.apk) from this repository. Approve the signing certificate in Plugins, enable SuperPlugin and open its settings. It has no launcher icon. Requires Android 6 or newer and Axycord plugin API 3.
 
-For command-line SDK installation, use the platform package's full name:
+## Features
 
-```bash
-sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
-```
+| Switch | How to use it |
+| --- | --- |
+| Custom RPC | Tap **Edit presence**. Tap the activity button to cycle between playing, listening, watching and competing. Enter a name and optionally details, state, elapsed time, two images, tooltips, links and two buttons. Images need an application ID. **Save and enable** shares the activity according to your activity privacy settings. Switching RPC off clears it. |
+| Force Owner Crown | Marks the owner in message headers and shows the member list crown where the host hides it. |
+| Member Count | Open a server’s member drawer or long-press its icon and tap **Member Count**. Online reflects the visible channel’s member groups when available, otherwise the server estimate. A dash means the count is unavailable. |
+| Mention Avatars | Adds avatars and role icons inline to matching mentions while keeping the original text and click targets. Unknown users and roles without an image keep their text. |
+| Server Info | Long-press a server icon and choose **Server Info** for ownership, dates, counts, boosts, verification and cached friends, blocked and ignored users. |
+| Server List Indicators | Open the server drawer. Tap **Show** in settings to cycle between both counts, online friends only and servers only. |
 
-Build and check Android API compatibility:
+These are native Android implementations of the features referenced in [NOTICE.md](NOTICE.md). Desktop RPC profile switching, streaming and party controls are outside this release. The two drawer integrations rely on Axycord view IDs. Changes to Axycord internals may require an update.
 
-```bash
-./gradlew lintDebug assembleDebug
-```
+## Updates and privacy
 
-On Windows:
+Tap **Check for updates** to query the [Axycord catalog](https://github.com/Axycord/Axycord-Plugins). For a newer compatible version from the same signer, confirm the download and then approve the Android installer. Axycord verifies the APK size, SHA-256, package and certificate. If Android requests install access for Axycord, grant it and check again. Restart Axycord after installing an update.
 
-```powershell
-.\gradlew.bat lintDebug assembleDebug
-```
+The APK requests no additional Android permissions. Enabled plugins run in Axycord’s process. Settings stay in the host’s plugin preferences. RPC shares the fields you save with Discord. Images load through the host image pipeline. Server and friend details use local host stores. The update check contacts the catalog CDN and downloads only after confirmation. There is no separate telemetry or backend.
 
-The APK is `build/outputs/apk/debug/axycord-plugin-template-debug.apk`. GitHub Actions
-runs the same checks on pushes and pull requests and saves the APK as a workflow
-artifact. It does not publish releases.
+## Build
 
-Install the APK, open **Axycord Settings → Plugins**, approve its signing certificate
-and enable **Axycord Example Plugin**. There is no launcher icon. Contributed bottom
-tabs and profile elements can be arranged through Axycord's customization settings.
+Use JDK 21, Android SDK platform 37.0, build-tools 36.0.0 and the included Gradle wrapper.
 
-## SDK and compatibility
+~~~sh
+./gradlew testDebugUnitTest lintDebug assembleDebug
+~~~
 
-The template resolves these compile-time dependencies without a GitHub login:
+On Windows use gradlew.bat. Tests exercise the settings view in Robolectric, presence validation, mention parsing and update selection. A live account and device are needed to validate the two drawers, remote presence and the Android installer end to end.
 
-- Gradle plugin: `mmaarij.axycord.plugin:1.0.0`.
-- Host SDK: `mmaarij.axycord:plugin-api:1.0.6`.
-- Maven repository: `https://raw.githubusercontent.com/Axycord/Axycord/maven`.
+For a signed release, configure the ignored keystore.properties using the example, then run **assembleRelease**. Updates must use the original signing key and a higher versionCode. Publish the APK under a versioned tag and update its pinned metadata in [third-party.json](https://github.com/Axycord/Axycord-Plugins/blob/main/third-party.json). The catalog workflow verifies the release before publication.
 
-The SDK is `compileOnly`: Axycord supplies the API, app classes and RxJava at runtime.
-Keep those dependencies out of the plugin APK. Axycord 1.0 implements **plugin API
-level 3**. The DSL's `axycordVersionMinimum` is an API-level requirement, separate
-from both the app version and the SDK artifact version. Its maximum field is
-retained for metadata compatibility; current Axycord ignores that upper bound.
-
-The discovery action and metadata use `mmaarij.axycord`, while the host's internal
-Android classes retain their `com.discord` namespaces. Plugins execute inside the
-host process; install plugins from developers you trust.
-
-See the [plugin API documentation](https://github.com/Axycord/Axycord/blob/main/docs/plugin-api.md)
-for lifecycle, UI contributions, storage and signer approval.
-
-### Develop against a local Axycord checkout
-
-Generate the SDK from the host checkout first:
-
-```bash
-bash scripts/build.sh pluginSdkJar
-```
-
-Then, from this template, explicitly select that checkout:
-
-```bash
-./gradlew -PaxycordCheckout=../microcord lintDebug assembleDebug
-```
-
-This uses that checkout's `plugin-gradle` build and
-`build/plugin-sdk/axycord-plugin-api-1.0.6.jar`. Normal builds use the public Maven
-repository and do not depend on a sibling checkout.
-
-## Release signing
-
-Create a dedicated plugin signing key and copy the example properties:
-
-```powershell
-keytool -genkeypair -keystore release-key.jks -alias plugin -keyalg RSA -keysize 2048 -validity 10000
-Copy-Item keystore.properties.example keystore.properties
-```
-
-Fill in `keystore.properties`, then run `./gradlew assembleRelease` (or
-`.\gradlew.bat assembleRelease`). The key and properties are ignored by Git. Keep
-the key safe and reuse it for updates: Axycord's approval is tied to its SHA-256
-signing-certificate fingerprint. Debug builds use the local Android debug key;
-different machines can produce different debug signing identities.
-
-## Submit your plugin to Browse Plugins
-
-Third-party developers can publish plugins in their own repositories and submit
-them to the [Axycord Plugins catalog](https://github.com/Axycord/Axycord-Plugins).
-Follow its [submission guide](https://github.com/Axycord/Axycord-Plugins/blob/main/CONTRIBUTING.md)
-for signed release metadata, real author credits, license notices and review.
-Use your own unique plugin/package IDs while keeping the Axycord SDK discovery
-action and metadata keys intact. Accepted listings are published through the
-catalog workflow after merge.
-
-## Source provenance
-
-Adapted from [microcord/plugin-template](https://github.com/microcord/plugin-template)
-at `13af556`. See [NOTICE.md](NOTICE.md) for the upstream snapshot and license status.
-The Axycord host and its SDK are distributed under AGPL-3.0-only.
+Original SuperPlugin code is licensed under AGPL-3.0-only. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) for provenance and separate terms.

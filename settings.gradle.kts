@@ -29,4 +29,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "axycord-plugin-template"
+rootProject.name = "SuperPlugin"

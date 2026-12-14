@@ -11,24 +11,24 @@ val releaseSigning = Properties().apply {
 }
 
 axycordPlugin {
-    id.set("axycord.sample")
-    entrypoint.set("mmaarij.axycord.sampleplugin.SamplePlugin")
-    description.set("Axycord plugin examples maintained by Maarij")
+    id.set("dev.superplugin.axycord")
+    entrypoint.set("dev.superplugin.axycord.SuperPlugin")
+    description.set("Custom RPC, owner crowns, member counts, mention avatars, server info and sidebar indicators.")
     // Plugin API levels, independent of the app's versionName and SDK artifact version.
     axycordVersionMinimum.set(3)
     axycordVersionMaximumExclusive.set(4)
-    usesResources.set(true)
+    usesResources.set(false)
     async()
 }
 
 android {
-    namespace = "mmaarij.axycord.sampleplugin"
+    namespace = "dev.superplugin.axycord"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "mmaarij.axycord.sampleplugin"
+        applicationId = "dev.superplugin.axycord"
         minSdk = 23
         targetSdk = 36
         versionCode = 1
@@ -54,7 +54,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    buildFeatures.viewBinding = true
+    testOptions.unitTests.isIncludeAndroidResources = true
     lint {
         checkOnly += setOf("NewApi")
         fatal += "NewApi"
@@ -70,5 +70,14 @@ dependencies {
     } else {
         compileOnly("mmaarij.axycord:plugin-api:1.0.6")
     }
+    compileOnly(kotlin("stdlib"))
     compileOnly(libs.rxjava)
+    compileOnly("androidx.core:core:1.16.0") { isTransitive = false }
+    compileOnly("androidx.recyclerview:recyclerview:1.4.0") { isTransitive = false }
+    testImplementation("mmaarij.axycord:plugin-api:1.0.6")
+    testImplementation(kotlin("stdlib"))
+    testImplementation(libs.rxjava)
+    testImplementation("androidx.recyclerview:recyclerview:1.4.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.17")
 }
