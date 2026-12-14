@@ -44,4 +44,4 @@ On Windows use gradlew.bat. Tests exercise the settings view with an Android tes
 
 For a signed release, configure the ignored keystore.properties using the example, then run **assembleRelease**. Updates must use the original signing key and a higher versionCode. Publish the APK under a versioned tag and update its pinned metadata in [third-party.json](https://github.com/Axycord/Axycord-Plugins/blob/main/third-party.json). The catalog workflow verifies the release before publication.
 
-Original SuperPlugin code is licensed under AGPL-3.0-only. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) for provenance and separate terms.
+Original SuperPlugin code is licensed under AGPL-3.0-only. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) for provenance and separate terms..
