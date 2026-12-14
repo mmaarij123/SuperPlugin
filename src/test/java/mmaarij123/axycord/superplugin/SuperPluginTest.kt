@@ -43,6 +43,47 @@ class SuperPluginTest {
         assertThrows(IllegalArgumentException::class.java) { JSONObject().activity() }
     }
 
+    @Test fun serverInfoHeaderRendersBannerAndIconOrCollapsesToIconOnly() {
+        val context = RuntimeEnvironment.getApplication()
+        val requested = mutableListOf<String>()
+        val withBanner = context.serverHeader("Example server", "The server bio", "banner", "icon", "25 online") { _, url ->
+            requested += url
+        }
+        val artwork = withBanner.getChildAt(0) as android.widget.FrameLayout
+        assertEquals(2, artwork.childCount)
+        assertEquals(listOf("banner", "icon"), requested)
+        assertEquals(listOf("Example server", "The server bio", "25 online"),
+            (1 until withBanner.childCount).map { (withBanner.getChildAt(it) as TextView).text.toString() })
+
+        requested.clear()
+        val iconOnly = context.serverHeader("Private server", "  ", null, "icon", "2 online") { _, url ->
+            requested += url
+        }
+        val compactArtwork = iconOnly.getChildAt(0) as android.widget.FrameLayout
+        assertEquals(1, compactArtwork.childCount)
+        assertEquals(0, (compactArtwork.getChildAt(0).layoutParams as android.widget.FrameLayout.LayoutParams).topMargin)
+        assertEquals(listOf("icon"), requested)
+        assertEquals(3, iconOnly.childCount)
+        val noArtwork = context.serverHeader("No images", null, null, null, "0 online") { _, _ ->
+            fail("Missing artwork must not request an image")
+        }
+        val fallback = (((noArtwork.getChildAt(0) as ViewGroup).getChildAt(0) as ViewGroup)
+            .getChildAt(0) as ViewGroup).getChildAt(0) as TextView
+        assertEquals("N", fallback.text.toString())
+    }
+
+    @Test fun serverOwnerMentionStaysClickableWhenUsernameIsNotCached() {
+        val context = RuntimeEnvironment.getApplication()
+        for ((username, expected) in listOf("maarij" to "@maarij", null to "@123")) {
+            var taps = 0
+            val owner = context.ownerMention(username, 123L) { taps++ }
+            assertEquals(expected, owner.text.toString())
+            assertTrue(owner.isFocusable)
+            assertTrue(owner.performClick())
+            assertEquals(1, taps)
+        }
+    }
+
     @Test fun identity() {
         assertEquals("mmaarij123.axycord.superplugin", PACKAGE_ID)
         assertEquals(PACKAGE_ID, SuperPlugin::class.java.packageName)
