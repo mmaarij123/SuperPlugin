@@ -1,4 +1,4 @@
-# SuperPlugin 4.2
+# SuperPlugin 4.3
 
 One installed Android plugin for [Axycord](https://github.com/Axycord/Axycord), maintained by Maarij. Plugin switches default to off. Chat filters use Axycord's existing preferences.
 
@@ -6,7 +6,7 @@ One installed Android plugin for [Axycord](https://github.com/Axycord/Axycord), 
 
 The Android package and plugin ID are both **mmaarij123.axycord.superplugin**. If you installed the original build before the package change, uninstall that copy first. Android treats the two package names as separate apps.
 
-Open **Axycord Settings → Plugins → Browse Plugins** and search for **SuperPlugin**, or install the [signed APK](https://github.com/mmaarij123/SuperPlugin/releases/download/v4.2/SuperPlugin-4.2.apk) from this repository. Approve the signing certificate in Plugins, enable SuperPlugin and open its settings. It has no launcher icon. Requires Android 6 or newer and Axycord plugin API 3.
+Open **Axycord Settings → Plugins → Browse Plugins** and search for **SuperPlugin**, or install the [signed APK](https://github.com/mmaarij123/SuperPlugin/releases/download/v4.3/SuperPlugin-4.3.apk) from this repository. Approve the signing certificate in Plugins, enable SuperPlugin and open its settings. It has no launcher icon. Requires Android 6 or newer and Axycord plugin API 3.
 
 Tap the [SuperPlugin icon](assets/superplugin.svg) beside Search in User Settings to open the same settings. Turn a feature on to reveal its gear if it has options. Tap the gear to open just that feature’s options. The settings follow Axycord’s current theme and font. Drawer counters use the current theme without painting over the panel background.
 
@@ -32,7 +32,7 @@ ignored-message preference only show No Blocked Messages.
 | Font Changer | Search for a Google Fonts family under **Main font** or **Code block font**, then tap a result to apply it. Both fields accept any family. Clear the search and use **Restore default** to reset one choice. Turning the feature off restores both defaults and keeps your choices for next time. |
 | Blur NSFW | Covers inline media rendered in regular chat message rows, including age-restricted parent channels. Standalone gallery or media viewer screens are not covered. Tap once to reveal, then tap again for the native preview. Android 12+ blurs; earlier supported versions use an opaque cover. Native spoiler rules still apply. |
 | No Blocked Messages | Use the inline switches under **Chat Safety** to set the native message filters independently. This hides groups in chat without deleting history or changing relationships. |
-| Voice Join & Leave Sounds | Under **Voice**, enable local Discord-style cues when you or someone else joins or leaves your current call. Short clips are bundled for offline use; if Axycord is already playing the same sound, the plugin skips its copy. It adds no audio to the call. |
+| Voice Join & Leave Sounds | Under **Voice**, enable local Discord-style cues when you or someone else joins or leaves your current call. Short clips are bundled for offline use; the plugin skips its copy when it detects Axycord already playing the same cue. It adds no audio to the call. |
 | Voice Message Downloader | Open its gear to select a writable folder. Long-press a voice note and tap **Save Audio** just below **Copy Message Link**. It saves the original file without converting it. |
 | Mention Guard | Prompts for confirmation before sending a guild message with @everyone or @here. Cancel keeps the draft. Mentions inside code and escaped text are ignored. |
 
@@ -52,7 +52,7 @@ Use JDK 21, Android SDK platform 37.0, build-tools 36.0.0 and the included Gradl
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 ~~~
 
-On Windows use gradlew.bat. Tests exercise the settings view with an Android test layout standing in for the host switch XML, category order, inline filter toggles, gear visibility, toolbar placement, Server Info header fallbacks and owner taps, server row order, font search and restoration, drawer cleanup, presence validation, mention parsing and removal of the standalone updater. A live account and device are needed to validate the two drawers, remote presence and the Android installer end to end.
+On Windows use gradlew.bat. Tests exercise the settings view with an Android test layout standing in for the host switch XML, category order, inline filter toggles, gear visibility, toolbar placement, Server Info header fallbacks and owner taps, server row order, font search and restoration, drawer cleanup, presence validation, mention parsing, native badge selection, voice membership transitions, cue deduplication and removal of the standalone updater. A live account and device are needed to validate badge rendering in live chats and drawers, voice cue timing, remote presence and the Android installer end to end.
 
 For a signed release, configure the ignored keystore.properties using the example, then run **assembleRelease**. Updates must use the original signing key and a higher versionCode. Publish the APK under a versioned tag and update its pinned metadata in [third-party.json](https://github.com/Axycord/Axycord-Plugins/blob/main/third-party.json). The catalog workflow verifies the release before publication.
 

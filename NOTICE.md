@@ -29,7 +29,6 @@ No Vencord TypeScript, CSS, artwork or desktop runtime is bundled.
 
 [ShowBadgesInChat](https://github.com/mwittrien/BetterDiscordAddons/blob/5c5f63ffe8b5d395b037d68126a49c5c4ecd3cf7/Plugins/ShowBadgesInChat/ShowBadgesInChat.plugin.js) by DevilBro was a feature reference. No BetterDiscord code, styles, or assets are bundled.
 
-
 ## Voice sounds
 
 The bundled short Discord join and leave clips were sourced from the
