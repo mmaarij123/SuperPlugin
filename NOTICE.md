@@ -31,8 +31,6 @@ No Vencord TypeScript, CSS, artwork or desktop runtime is bundled.
 
 ## Voice sounds
 
-The bundled short Discord join and leave clips were sourced from the
-[user-provided join reference](https://www.youtube.com/watch?v=W8svHrWMC1c) and
-[user-provided leave reference](https://www.youtube.com/watch?v=AY7LPwk3lE4).
-Leading and trailing silence was trimmed. The sound assets are not original
-SuperPlugin code and are not covered by its Kotlin source license.
+The join and leave sounds in version 4.3.1 were encoded from the two video
+files supplied by the maintainer. The clips are bundled for offline playback
+and are not covered by the license for the original SuperPlugin code.

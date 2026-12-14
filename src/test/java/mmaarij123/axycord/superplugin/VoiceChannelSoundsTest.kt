@@ -36,9 +36,7 @@ class VoiceChannelSoundsTest {
     @Test fun bothDownloadedWavAssetsArePackaged() {
         val context = RuntimeEnvironment.getApplication()
         for (cue in VoiceCue.entries) {
-            val id = context.resources.getIdentifier(cue.asset, "raw", context.packageName)
-            assertTrue("Missing raw audio for " + cue, id != 0)
-            context.resources.openRawResource(id).use { stream ->
+            context.resources.openRawResource(cue.rawResource).use { stream ->
                 val header = ByteArray(12)
                 assertEquals(12, stream.read(header))
                 assertEquals("RIFF", String(header, 0, 4, Charsets.US_ASCII))

@@ -31,8 +31,8 @@ android {
         applicationId = "mmaarij123.axycord.superplugin"
         minSdk = 23
         targetSdk = 36
-        versionCode = 9
-        versionName = "4.3"
+        versionCode = 10
+        versionName = "4.3.1"
     }
 
     signingConfigs {

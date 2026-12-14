@@ -1,4 +1,4 @@
-# SuperPlugin 4.3
+# SuperPlugin 4.3.1
 
 One installed Android plugin for [Axycord](https://github.com/Axycord/Axycord), maintained by Maarij. Plugin switches default to off. Chat filters use Axycord's existing preferences.
 
@@ -6,7 +6,7 @@ One installed Android plugin for [Axycord](https://github.com/Axycord/Axycord), 
 
 The Android package and plugin ID are both **mmaarij123.axycord.superplugin**. If you installed the original build before the package change, uninstall that copy first. Android treats the two package names as separate apps.
 
-Open **Axycord Settings → Plugins → Browse Plugins** and search for **SuperPlugin**, or install the [signed APK](https://github.com/mmaarij123/SuperPlugin/releases/download/v4.3/SuperPlugin-4.3.apk) from this repository. Approve the signing certificate in Plugins, enable SuperPlugin and open its settings. It has no launcher icon. Requires Android 6 or newer and Axycord plugin API 3.
+Open **Axycord Settings → Plugins → Browse Plugins** and search for **SuperPlugin**, or install the [signed APK](https://github.com/mmaarij123/SuperPlugin/releases/download/v4.3.1/SuperPlugin-4.3.1.apk) from this repository. Approve the signing certificate in Plugins, enable SuperPlugin and open its settings. It has no launcher icon. Requires Android 6 or newer and Axycord plugin API 3.
 
 Tap the [SuperPlugin icon](assets/superplugin.svg) beside Search in User Settings to open the same settings. Turn a feature on to reveal its gear if it has options. Tap the gear to open just that feature’s options. The settings follow Axycord’s current theme and font. Drawer counters use the current theme without painting over the panel background.
 
@@ -32,7 +32,7 @@ ignored-message preference only show No Blocked Messages.
 | Font Changer | Search for a Google Fonts family under **Main font** or **Code block font**, then tap a result to apply it. Both fields accept any family. Clear the search and use **Restore default** to reset one choice. Turning the feature off restores both defaults and keeps your choices for next time. |
 | Blur NSFW | Covers inline media rendered in regular chat message rows, including age-restricted parent channels. Standalone gallery or media viewer screens are not covered. Tap once to reveal, then tap again for the native preview. Android 12+ blurs; earlier supported versions use an opaque cover. Native spoiler rules still apply. |
 | No Blocked Messages | Use the inline switches under **Chat Safety** to set the native message filters independently. This hides groups in chat without deleting history or changing relationships. |
-| Voice Join & Leave Sounds | Under **Voice**, enable local Discord-style cues when you or someone else joins or leaves your current call. Short clips are bundled for offline use; the plugin skips its copy when it detects Axycord already playing the same cue. It adds no audio to the call. |
+| Voice Join & Leave Sounds | Under **Voice**, enable local Discord-style cues when you or someone else joins or leaves your current call. The clips are bundled for offline use. SuperPlugin starts its own cue and leaves the built-in sound alone if playback fails to start. Each listener must enable the feature on their own device; it adds no audio to the call. |
 | Voice Message Downloader | Open its gear to select a writable folder. Long-press a voice note and tap **Save Audio** just below **Copy Message Link**. It saves the original file without converting it. |
 | Mention Guard | Prompts for confirmation before sending a guild message with @everyone or @here. Cancel keeps the draft. Mentions inside code and escaped text are ignored. |
 

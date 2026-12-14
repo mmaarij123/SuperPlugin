@@ -15,8 +15,8 @@ import mmaarij.axycord.plugins.api.PluginScope
 import rx.Observable
 import rx.Subscription
 
-internal enum class VoiceCue(val asset: String) {
-    JOIN("vc_join"), LEAVE("vc_leave")
+internal enum class VoiceCue(val rawResource: Int) {
+    JOIN(R.raw.vc_join), LEAVE(R.raw.vc_leave)
 }
 
 /** A null peers set means RTC is still connecting or resyncing, not that everyone left. */
@@ -62,12 +62,9 @@ internal class VoiceChannelSounds {
             if (pool === owner && status == 0) ready.add(id)
         }
         VoiceCue.entries.forEach { cue ->
-            val id = context.resources.getIdentifier(cue.asset, "raw", context.packageName)
-            if (id != 0) {
-                runCatching { context.resources.openRawResourceFd(id).use { audio.load(it, 1) } }
-                    .onSuccess { loaded[cue] = it }
-                    .onFailure { Log.w("SuperPlugin", "Could not load voice sound", it) }
-            }
+            runCatching { context.resources.openRawResourceFd(cue.rawResource).use { audio.load(it, 1) } }
+                .onSuccess { loaded[cue] = it }
+                .onFailure { Log.w("SuperPlugin", "Could not load voice sound", it) }
         }
 
         val current = generation
@@ -107,18 +104,21 @@ internal class VoiceChannelSounds {
     }
 
     private fun enqueue(cue: VoiceCue, generation: Int, account: Long) {
-        // The stock clips match the references. Give native playback first chance to avoid echoes.
+        // Let the host process the event before replacing any stock cue.
         main.postDelayed({
             if (this.generation != generation || viewer != account) return@postDelayed
             val sample = loaded[cue]?.takeIf { it in ready } ?: return@postDelayed
             val sound = if (cue == VoiceCue.JOIN) AppSound.SOUND_USER_JOINED else AppSound.SOUND_USER_LEFT
-            if (runCatching { AppSoundManager.Provider.get().isPlaying(sound) }.getOrDefault(false)) return@postDelayed
-
             val now = SystemClock.elapsedRealtime()
             if (lastCue[cue]?.let { now - it < 300L } == true) return@postDelayed
+            val stream = pool?.play(sample, 1f, 1f, 1, 0, 1f) ?: 0
+            if (stream == 0) {
+                Log.w("SuperPlugin", "Could not play bundled voice cue: " + cue)
+                return@postDelayed
+            }
             lastCue[cue] = now
-            pool?.play(sample, 1f, 1f, 1, 0, 1f)
-        }, 120L)
+            runCatching { AppSoundManager.Provider.get().stop(sound) }
+        }, 60L)
     }
 
     fun close() {
