@@ -197,6 +197,7 @@ internal fun SuperPlugin.settingsView(
     }
     group("Chat & Media").apply {
         addFeature(Feature.MENTIONS)
+        addFeature(Feature.BADGES)
         addFeature(Feature.VOICE_AUDIO)
     }
     group("Chat Safety").apply {
@@ -231,6 +232,11 @@ private fun SuperPlugin.options(feature: Feature) {
                 Feature.MEMBERS -> {
                     option("online", "Show online count")
                     option("voice", "Show voice count")
+                }
+                Feature.BADGES -> {
+                    option("badgeChat", "Show in chat")
+                    option("badgeMemberList", "Show in the member list")
+                    option("badgeDmList", "Show in direct messages")
                 }
                 Feature.MENTIONS -> option("roleIcons", "Include role icons")
                 Feature.INFO -> option("contacts", "Show friends, blocked and ignored users")

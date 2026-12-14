@@ -26,3 +26,5 @@ Feature references from the Vencord project by Vendicated and contributors (GPL-
 [BlurNSFW](https://github.com/Vendicated/Vencord/tree/main/src/plugins/blurNsfw), and
 [NoBlockedMessages](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noBlockedMessages).
 No Vencord TypeScript, CSS, artwork or desktop runtime is bundled.
+
+[ShowBadgesInChat](https://github.com/mwittrien/BetterDiscordAddons/blob/5c5f63ffe8b5d395b037d68126a49c5c4ecd3cf7/Plugins/ShowBadgesInChat/ShowBadgesInChat.plugin.js) by DevilBro was a feature reference. No BetterDiscord code, styles, or assets are bundled.

@@ -41,6 +41,7 @@ internal class Panels(private val plugin: SuperPlugin) : Application.ActivityLif
     private var ownerId = 0L
     private var forced: View? = null
     private var memberList: RecyclerView? = null
+    private val badgeScroll = ViewTreeObserver.OnScrollChangedListener { root?.let(plugin.badges::update) }
     private val scroll = object : RecyclerView.OnScrollListener() {
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = markOwner()
     }
@@ -118,6 +119,7 @@ internal class Panels(private val plugin: SuperPlugin) : Application.ActivityLif
         manager = (activity as? FragmentActivity)?.supportFragmentManager
         manager?.let(host::attach)
         decor.viewTreeObserver.addOnGlobalLayoutListener(this)
+        decor.viewTreeObserver.addOnScrollChangedListener(badgeScroll)
         onGlobalLayout()
     }
 
@@ -126,6 +128,7 @@ internal class Panels(private val plugin: SuperPlugin) : Application.ActivityLif
         val decor = root ?: return
         host.toolbar(decor)
         plugin.fonts.applyTo(decor)
+        plugin.badges.update(decor)
         if (servers) {
             val list = serverStrip?.list?.takeIf { it.isAttachedToWindow }
                 ?: decor.findViewById<View>(R.id.guild_list) as? RecyclerView
@@ -218,7 +221,11 @@ internal class Panels(private val plugin: SuperPlugin) : Application.ActivityLif
     }
 
     private fun detach() {
-        root?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnGlobalLayoutListener(this)
+        root?.viewTreeObserver?.takeIf { it.isAlive }?.let {
+            it.removeOnGlobalLayoutListener(this)
+            it.removeOnScrollChangedListener(badgeScroll)
+        }
+        plugin.badges.clearViews()
         root = null
         host.detach(manager)
         manager = null

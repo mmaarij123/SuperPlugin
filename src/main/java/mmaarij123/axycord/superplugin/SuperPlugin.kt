@@ -20,6 +20,7 @@ internal enum class Feature(val title: String, val hint: String? = null) {
     CROWN("Force Owner Crown"),
     MEMBERS("Member Count"),
     MENTIONS("Mention Avatars"),
+    BADGES("Show Badges in Chat", "Show profile badges beside names in chat, members and DMs"),
     INFO("Server Info", "Open server details below Mark As Read"),
     LIST("Server List Indicators", "Show online friends and servers in the sidebar"),
     BLUR("Blur NSFW", "Tap to reveal media in age-restricted channels"),
@@ -33,6 +34,7 @@ class SuperPlugin : AxycordPlugin {
     internal val voice = VoiceAudio(this)
     internal val guard = MentionGuard(this)
     private val messages = Messages()
+    internal val badges = ChatBadges(this)
     private val panels = Panels(this)
     private var decorator: PluginRegistration? = null
     private var counts: PluginRegistration? = null
@@ -87,16 +89,21 @@ class SuperPlugin : AxycordPlugin {
             panels.configure(scope, active(Feature.MEMBERS), active(Feature.LIST),
                 active(Feature.CROWN) && settings.getBoolean("memberCrown", true))
         }
-        if (feature == Feature.CROWN || feature == Feature.MENTIONS || feature == Feature.BLUR || feature == Feature.FONTS) {
+        if (feature == Feature.BADGES) {
+            badges.configure(active(feature))
+            panels.redraw()
+        }
+        if (feature == Feature.CROWN || feature == Feature.MENTIONS || feature == Feature.BLUR || feature == Feature.FONTS || feature == Feature.BADGES) {
             if (!active(Feature.BLUR)) blur.clear()
             messages.crown = active(Feature.CROWN) && settings.getBoolean("chatCrown", true)
             messages.avatars = active(Feature.MENTIONS)
             messages.roles = settings.getBoolean("roleIcons", true)
             if (!messages.avatars) messages.clear()
-            if (messages.crown || messages.avatars || active(Feature.BLUR) || active(Feature.FONTS)) {
+            if (messages.crown || messages.avatars || active(Feature.BLUR) || active(Feature.FONTS) || active(Feature.BADGES)) {
                 if (decorator == null) decorator = scope.ui.registerMessageDecorator(
                     pluginMessageDecorator("superplugin", { views, message ->
                         messages.decorate(views, message)
+                        badges.bindChat(views.author, message.authorId)
                         if (active(Feature.BLUR)) blur.bind(views.root, message)
                         if (active(Feature.FONTS)) fonts.bindAuthor(views.author, message)
                     })
@@ -115,6 +122,7 @@ class SuperPlugin : AxycordPlugin {
         // Axycord removes registered contributions and activities when it closes the scope.
         Handler(Looper.getMainLooper()).post {
             blur.clear()
+            badges.close()
             voice.close()
             guard.close()
             panels.close()

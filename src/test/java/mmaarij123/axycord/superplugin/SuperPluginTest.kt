@@ -84,6 +84,28 @@ class SuperPluginTest {
         }
     }
 
+    @Test fun badgeStripReservesSeparateSpaceWithoutChangingNameText() {
+        val context = RuntimeEnvironment.getApplication()
+        val label = TextView(context).apply { text = "Maarij" }
+        val art = List(3) { android.graphics.drawable.ColorDrawable(0xff224466.toInt()) }
+        val strip = badgeStrip(art, 26, 6)
+        label.setCompoundDrawablesRelative(null, null, strip, null)
+        assertEquals("Maarij", label.text.toString())
+        assertEquals(96, strip.bounds.width())
+        assertEquals(26, strip.bounds.height())
+        assertEquals(listOf(6, 38, 70), art.indices.map(strip::getLayerInsetStart))
+        assertSame(strip, label.compoundDrawablesRelative[2])
+    }
+
+    @Test fun badgeArtworkOnlyLoadsFromDiscordCdn() {
+        assertTrue(badgeIconUrlAllowed("https://cdn.discordapp.com/badge-icons/staff.png"))
+        assertTrue(badgeIconUrlAllowed("https://media.discordapp.net/badge-icons/nitro.png"))
+        assertFalse(badgeIconUrlAllowed("http://cdn.discordapp.com/badge-icons/staff.png"))
+        assertFalse(badgeIconUrlAllowed("https://cdn.discordapp.com.example.org/badge-icons/staff.png"))
+        assertFalse(badgeIconUrlAllowed("https://user@cdn.discordapp.com/badge-icons/staff.png"))
+        assertFalse(badgeIconUrlAllowed("https://cdn.discordapp.com:8123/badge-icons/staff.png"))
+    }
+
     @Test fun identity() {
         assertEquals("mmaarij123.axycord.superplugin", PACKAGE_ID)
         assertEquals(PACKAGE_ID, SuperPlugin::class.java.packageName)
@@ -325,7 +347,8 @@ class SuperPluginTest {
             it.contentDescription == "$label settings"
         }
         val toggles = views(screen).filterIsInstance<Switch>()
-        assertEquals(12, toggles.size)
+        assertEquals(13, toggles.size)
+        assertFalse(switch("Show Badges in Chat").isChecked)
         assertSame(switch("No Blocked Messages"), toggles[toggles.lastIndex - 1])
         assertSame(switch("Hide Ignored Messages"), toggles.last())
         assertFalse(switch("No Blocked Messages").isChecked)
@@ -340,7 +363,7 @@ class SuperPluginTest {
         assertTrue(switch("No Blocked Messages", olderHost).isChecked)
         assertFalse(views(olderHost).filterIsInstance<TextView>().any { it.text == "Hide Ignored Messages" })
         val gears = views(screen).filterIsInstance<ImageButton>()
-        assertEquals(8, gears.size)
+        assertEquals(9, gears.size)
         assertTrue(gears.all { it.visibility == View.GONE })
         switch("Mention Avatars").performClick()
         switch("Server Info").performClick()
