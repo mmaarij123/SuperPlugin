@@ -13,7 +13,7 @@ Tap the [SuperPlugin icon](assets/superplugin.svg) beside Search in User Setting
 ## Settings
 
 Features are grouped into **Profile & Appearance**, **Servers**, **Chat & Media**,
-and **Chat Safety**. **No Blocked Messages** and **Hide Ignored Messages** are at
+**Voice**, and **Chat Safety**. **No Blocked Messages** and **Hide Ignored Messages** are at
 the bottom of the main screen under Chat Safety. They still use the same Axycord
 preferences; updating doesn't reset either one. Older hosts without a separate
 ignored-message preference only show No Blocked Messages.
@@ -32,6 +32,7 @@ ignored-message preference only show No Blocked Messages.
 | Font Changer | Search for a Google Fonts family under **Main font** or **Code block font**, then tap a result to apply it. Both fields accept any family. Clear the search and use **Restore default** to reset one choice. Turning the feature off restores both defaults and keeps your choices for next time. |
 | Blur NSFW | Covers inline media rendered in regular chat message rows, including age-restricted parent channels. Standalone gallery or media viewer screens are not covered. Tap once to reveal, then tap again for the native preview. Android 12+ blurs; earlier supported versions use an opaque cover. Native spoiler rules still apply. |
 | No Blocked Messages | Use the inline switches under **Chat Safety** to set the native message filters independently. This hides groups in chat without deleting history or changing relationships. |
+| Voice Join & Leave Sounds | Under **Voice**, enable local Discord-style cues when you or someone else joins or leaves your current call. Short clips are bundled for offline use; if Axycord is already playing the same sound, the plugin skips its copy. It adds no audio to the call. |
 | Voice Message Downloader | Open its gear to select a writable folder. Long-press a voice note and tap **Save Audio** just below **Copy Message Link**. It saves the original file without converting it. |
 | Mention Guard | Prompts for confirmation before sending a guild message with @everyone or @here. Cancel keeps the draft. Mentions inside code and escaped text are ignored. |
 

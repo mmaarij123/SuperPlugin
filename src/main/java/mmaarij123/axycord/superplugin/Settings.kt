@@ -165,7 +165,7 @@ internal fun SuperPlugin.settingsView(
         addView(row, -1, -2)
         val toggle = row.toggle(feature.title, active(feature), feature.hint)
         row.getChildAt(0).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        val hasOptions = feature != Feature.GUARD && feature != Feature.BLUR
+        val hasOptions = feature != Feature.GUARD && feature != Feature.BLUR && feature != Feature.VOICE_SOUNDS
         if (!hasOptions) {
             toggle.setOnCheckedChangeListener { _, checked ->
                 if (!change(feature, checked)) toggle.isChecked = active(feature)
@@ -198,6 +198,9 @@ internal fun SuperPlugin.settingsView(
     group("Chat & Media").apply {
         addFeature(Feature.MENTIONS)
         addFeature(Feature.BADGES)
+    }
+    group("Voice").apply {
+        addFeature(Feature.VOICE_SOUNDS)
         addFeature(Feature.VOICE_AUDIO)
     }
     group("Chat Safety").apply {

@@ -336,7 +336,7 @@ class SuperPluginTest {
         val screen = plugin.settingsView(host, filters =
             ChatFilterToggle(blocked) { blocked = it } to ChatFilterToggle(ignored) { ignored = it })
         assertNull(screen.background)
-        assertEquals(4, (0 until screen.childCount).count { screen.getChildAt(it) is MessageMenuGroup })
+        assertEquals(5, (0 until screen.childCount).count { screen.getChildAt(it) is MessageMenuGroup })
         assertEquals(host.color(android.R.attr.textColorSecondary), host.label("Members").currentTextColor)
         fun views(v: View): List<View> = listOf(v) + if (v is ViewGroup)
             (0 until v.childCount).flatMap { views(v.getChildAt(it)) } else emptyList()
@@ -347,7 +347,8 @@ class SuperPluginTest {
             it.contentDescription == "$label settings"
         }
         val toggles = views(screen).filterIsInstance<Switch>()
-        assertEquals(13, toggles.size)
+        assertEquals(14, toggles.size)
+        assertFalse(switch("Voice Join & Leave Sounds").isChecked)
         assertFalse(switch("Show Badges in Chat").isChecked)
         assertSame(switch("No Blocked Messages"), toggles[toggles.lastIndex - 1])
         assertSame(switch("Hide Ignored Messages"), toggles.last())
@@ -371,7 +372,7 @@ class SuperPluginTest {
         assertTrue(plugin.active(Feature.INFO))
         val actions = views(screen).filterIsInstance<TextView>()
         assertFalse(actions.any { it.text == "Check for updates" || it.text == "Chat filters" || it.text == "Customize" })
-        assertEquals(listOf("Profile & Appearance", "Servers", "Chat & Media", "Chat Safety"),
+        assertEquals(listOf("Profile & Appearance", "Servers", "Chat & Media", "Voice", "Chat Safety"),
             (0 until screen.childCount).mapNotNull { (screen.getChildAt(it) as? TextView)?.text?.toString() })
         assertEquals(View.VISIBLE, gear("Mention Avatars").visibility)
         gear("Mention Avatars").performClick()

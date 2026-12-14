@@ -13,11 +13,11 @@ val releaseSigning = Properties().apply {
 axycordPlugin {
     id.set("mmaarij123.axycord.superplugin")
     entrypoint.set("mmaarij123.axycord.superplugin.SuperPlugin")
-    description.set("Custom RPC, owner crowns, member counts, mention avatars, server info, sidebar indicators, Google Fonts, voice note downloads, mass mention confirmation, NSFW media reveal, and chat filters.")
+    description.set("Custom RPC, owner crowns, member counts, mention avatars, server info, sidebar indicators, Google Fonts, voice note downloads, voice join/leave sounds, mass mention confirmation, NSFW media reveal, and chat filters.")
     // Plugin API levels, independent of the app's versionName and SDK artifact version.
     axycordVersionMinimum.set(3)
     axycordVersionMaximumExclusive.set(4)
-    usesResources.set(false)
+    usesResources.set(true)
     async()
 }
 

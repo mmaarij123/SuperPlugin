@@ -21,6 +21,7 @@ internal enum class Feature(val title: String, val hint: String? = null) {
     MEMBERS("Member Count"),
     MENTIONS("Mention Avatars"),
     BADGES("Show Badges in Chat", "Show profile badges beside names in chat, members and DMs"),
+    VOICE_SOUNDS("Voice Join & Leave Sounds", "Play the Discord sound when someone enters or leaves your call"),
     INFO("Server Info", "Open server details below Mark As Read"),
     LIST("Server List Indicators", "Show online friends and servers in the sidebar"),
     BLUR("Blur NSFW", "Tap to reveal media in age-restricted channels"),
@@ -32,6 +33,7 @@ class SuperPlugin : AxycordPlugin {
     private val blur = NsfwBlur()
     internal val fonts = FontChanger(this)
     internal val voice = VoiceAudio(this)
+    private val voiceSounds = VoiceChannelSounds()
     internal val guard = MentionGuard(this)
     private val messages = Messages()
     internal val badges = ChatBadges(this)
@@ -82,6 +84,9 @@ class SuperPlugin : AxycordPlugin {
 
     internal fun refresh(feature: Feature) {
         val settings = scope.settings
+        if (feature == Feature.VOICE_SOUNDS) {
+            if (active(feature)) voiceSounds.start(scope) else voiceSounds.close()
+        }
         if (feature == Feature.FONTS) fonts.configure(active(feature))
         if (feature == Feature.INFO || feature == Feature.VOICE_AUDIO || feature == Feature.GUARD) panels.updateSheets()
         if (feature == Feature.GUARD && !active(feature)) guard.close()
@@ -123,6 +128,7 @@ class SuperPlugin : AxycordPlugin {
         Handler(Looper.getMainLooper()).post {
             blur.clear()
             badges.close()
+            voiceSounds.close()
             voice.close()
             guard.close()
             panels.close()
