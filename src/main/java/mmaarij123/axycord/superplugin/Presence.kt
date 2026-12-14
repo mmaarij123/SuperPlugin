@@ -1,4 +1,4 @@
-package dev.superplugin.axycord
+package mmaarij123.axycord.superplugin
 
 import android.text.InputType
 import android.widget.EditText

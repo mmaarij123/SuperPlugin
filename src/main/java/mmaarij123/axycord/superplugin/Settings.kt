@@ -1,4 +1,4 @@
-package dev.superplugin.axycord
+package mmaarij123.axycord.superplugin
 
 import android.content.Context
 import android.content.res.ColorStateList

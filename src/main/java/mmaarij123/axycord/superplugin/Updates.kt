@@ -1,4 +1,4 @@
-package dev.superplugin.axycord
+package mmaarij123.axycord.superplugin
 
 import android.content.Context
 import android.content.Intent
@@ -11,7 +11,7 @@ import com.discord.plugins.PluginIndex
 import mmaarij.axycord.plugins.api.PLUGIN_API_LEVEL
 
 
-internal const val PACKAGE_ID = "dev.superplugin.axycord"
+internal const val PACKAGE_ID = "mmaarij123.axycord.superplugin"
 
 internal fun latest(entries: List<PluginIndex.Entry>) = entries.filter {
     it.id == PACKAGE_ID && it.packageName == PACKAGE_ID && it.pluginApiMinimum <= PLUGIN_API_LEVEL

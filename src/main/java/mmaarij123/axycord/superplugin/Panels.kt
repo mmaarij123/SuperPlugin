@@ -1,4 +1,4 @@
-package dev.superplugin.axycord
+package mmaarij123.axycord.superplugin
 
 import android.app.Activity
 import android.app.Application

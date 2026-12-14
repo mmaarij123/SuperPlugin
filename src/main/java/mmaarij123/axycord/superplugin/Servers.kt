@@ -1,4 +1,4 @@
-package dev.superplugin.axycord
+package mmaarij123.axycord.superplugin
 
 import com.discord.models.guild.Guild
 import com.discord.stores.StoreStream

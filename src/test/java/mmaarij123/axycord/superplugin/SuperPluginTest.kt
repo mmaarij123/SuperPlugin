@@ -1,4 +1,4 @@
-package dev.superplugin.axycord
+package mmaarij123.axycord.superplugin
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -33,6 +33,12 @@ class SuperPluginTest {
         assertThrows(IllegalArgumentException::class.java) { JSONObject().activity() }
     }
 
+    @Test fun identity() {
+        assertEquals("mmaarij123.axycord.superplugin", PACKAGE_ID)
+        assertEquals(PACKAGE_ID, SuperPlugin::class.java.packageName)
+        assertEquals(PACKAGE_ID, RuntimeEnvironment.getApplication().packageName)
+    }
+
     @Test fun catalog() {
         val next = PluginIndex.Entry(id = PACKAGE_ID, packageName = PACKAGE_ID, versionCode = 2, pluginApiMinimum = 3)
         assertEquals(next, latest(listOf(next.copy(versionCode = 1), next,
@@ -64,7 +70,7 @@ class SuperPluginTest {
         }
         val ui = fake<PluginUi> { name, _ -> if (name.startsWith("register")) PluginRegistration {} else null }
         plugin.scope = fake<PluginScope> { name, _ -> when (name) {
-            "getManifest" -> pluginManifest(PACKAGE_ID, "SuperPlugin", "1.0", 1) { axycordVersionMinimum = 3; axycordVersionMaximumExclusive = 4 }
+            "getManifest" -> pluginManifest(PACKAGE_ID, "SuperPlugin", "1.0", 2) { axycordVersionMinimum = 3; axycordVersionMaximumExclusive = 4 }
             "getSettings" -> settings
             "getUi" -> ui
             "getApplicationContext" -> app
