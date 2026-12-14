@@ -59,6 +59,15 @@ internal class FontChanger(private val plugin: SuperPlugin) {
 
     fun applyTo(root: View) = views.applyTo(root)
 
+    fun bindAuthor(view: android.widget.TextView?, message: mmaarij.axycord.plugins.api.PluginMessageContext) {
+        if (view == null) return
+        val store = com.discord.stores.StoreStream
+        val author = message.authorId?.let { store.getUsers().getUsers()[it] }
+        val raw = store.getMessages().getMessage(message.channelId, message.messageId)?.author
+        views.protectName(view, !author?.globalName.isNullOrBlank() || !raw?.globalName.isNullOrBlank() ||
+            author?.displayNameStyles != null || raw?.displayNameStyles?.value != null)
+    }
+
     fun open() {
         scope.dialogs.page("Font Changer", "SuperPlugin") { context ->
             context.column().apply {

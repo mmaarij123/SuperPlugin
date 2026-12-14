@@ -65,10 +65,11 @@ internal fun SuperPlugin.editRpc() {
             val options = group()
             var type = PluginActivityType.entries.firstOrNull { it.name == data.optString("type") } ?: PluginActivityType.PLAYING
             fun typeName() = type.name.lowercase().replaceFirstChar { it.uppercase() }
-            options.addView(context.action("Activity · ${typeName()}") {
+            val typeButton = context.action("Activity · ${typeName()}") {
                 type = PluginActivityType.entries[(type.ordinal + 1) % PluginActivityType.entries.size]
                 it.text = "Activity · ${typeName()}"
-            })
+            }
+            options.addView(typeButton)
             val elapsed = options.toggle("Show elapsed time", data.optBoolean("elapsed"))
             addView(context.label("Visible to others when activity sharing is on. Only the name is required.").apply { pad(0, 10) })
             val fields = linkedMapOf<String, EditText>()
@@ -103,6 +104,16 @@ internal fun SuperPlugin.editRpc() {
                 pad(0, 10)
             }
             addView(status)
+            group().addView(context.action("Reset to default") {
+                scope.activities.clearActivity()
+                scope.settings.putString("presence", "{}")
+                fields.values.forEach { it.setText("") }
+                type = PluginActivityType.PLAYING
+                typeButton.text = "Activity · ${typeName()}"
+                elapsed.isChecked = false
+                status.setTextColor(context.color(R.attr.colorTextPositive))
+                status.text = "Presence reset."
+            })
             group().addView(context.action("Save changes") {
                 val next = JSONObject().put("type", type.name).put("elapsed", elapsed.isChecked)
                 fields.forEach { (key, input) -> next.put(key, input.text.toString().trim()) }

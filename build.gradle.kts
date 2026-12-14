@@ -13,7 +13,7 @@ val releaseSigning = Properties().apply {
 axycordPlugin {
     id.set("mmaarij123.axycord.superplugin")
     entrypoint.set("mmaarij123.axycord.superplugin.SuperPlugin")
-    description.set("Custom RPC, owner crowns, member counts, mention avatars, server info, sidebar indicators, Google Fonts, voice note downloads and mass mention confirmation.")
+    description.set("Custom RPC, owner crowns, member counts, mention avatars, server info, sidebar indicators, Google Fonts, voice note downloads, mass mention confirmation, NSFW media reveal, and chat filters.")
     // Plugin API levels, independent of the app's versionName and SDK artifact version.
     axycordVersionMinimum.set(3)
     axycordVersionMaximumExclusive.set(4)
@@ -31,8 +31,8 @@ android {
         applicationId = "mmaarij123.axycord.superplugin"
         minSdk = 23
         targetSdk = 36
-        versionCode = 5
-        versionName = "3.0"
+        versionCode = 6
+        versionName = "4.0"
     }
 
     signingConfigs {
@@ -55,6 +55,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests.all {
+        it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    }
     lint {
         checkOnly += setOf("NewApi")
         fatal += "NewApi"

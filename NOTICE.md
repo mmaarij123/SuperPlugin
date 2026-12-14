@@ -22,5 +22,7 @@ Feature references from the Vencord project by Vendicated and contributors (GPL-
 [MemberCount](https://github.com/Vendicated/Vencord/tree/main/src/plugins/memberCount),
 [MentionAvatars](https://github.com/Vendicated/Vencord/tree/main/src/plugins/mentionAvatars),
 [ServerInfo](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverInfo) and
-[ServerListIndicators](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverListIndicators).
+[ServerListIndicators](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverListIndicators),
+[BlurNSFW](https://github.com/Vendicated/Vencord/tree/main/src/plugins/blurNsfw), and
+[NoBlockedMessages](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noBlockedMessages).
 No Vencord TypeScript, CSS, artwork or desktop runtime is bundled.

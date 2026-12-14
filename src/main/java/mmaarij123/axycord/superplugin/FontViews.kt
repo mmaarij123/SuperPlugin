@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.discord.R
 import com.discord.utilities.textprocessing.spans.BlockBackgroundSpan
 import java.util.WeakHashMap
 
@@ -23,9 +24,20 @@ internal class FontViews : RecyclerView.OnChildAttachStateChangeListener {
 
     private data class Face(val original: Typeface?, val applied: Typeface)
     private val faces = WeakHashMap<TextView, Face>()
+    private val protectedNames = WeakHashMap<TextView, Boolean>()
     private val blocks = WeakHashMap<TextView, Boolean>()
     var main: Typeface? = null
     var code: Typeface? = null
+
+    fun protectName(view: TextView, protect: Boolean) {
+        protectedNames[view] = protect
+        if (protect) restoreName(view) else applyTo(view)
+    }
+
+    private fun restoreName(view: TextView) {
+        val old = faces.remove(view) ?: return
+        if (view.typeface === old.applied) view.typeface = old.original
+    }
 
     fun applyTo(view: View) {
         if (main == null && code == null) return
@@ -37,6 +49,14 @@ internal class FontViews : RecyclerView.OnChildAttachStateChangeListener {
         } else if (view is TextView && view.transformationMethod !is PasswordTransformationMethod) {
             val current = view.typeface
             val old = faces[view]
+            val defaultNameFace = R.id.display_name_style_default_typeface.takeIf { it != 0 }
+                ?.let { view.getTag(it) as? Typeface }
+            val hostFace = if (current === old?.applied) old?.original else current
+            if (protectedNames[view] == true || (defaultNameFace != null && hostFace != defaultNameFace) ||
+                (protectedNames[view] == null && view.javaClass.name == "com.discord.views.DisplayNameTextView")) {
+                restoreName(view)
+                return
+            }
             if (old == null || current !== old.applied) {
                 val mono = current == Typeface.MONOSPACE
                 val base = if (mono) code else main

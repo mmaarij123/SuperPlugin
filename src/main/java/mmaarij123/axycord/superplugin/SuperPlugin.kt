@@ -9,6 +9,8 @@ import android.widget.Toast
 import mmaarij.axycord.plugins.api.*
 import rx.Completable
 
+internal const val PACKAGE_ID = "mmaarij123.axycord.superplugin"
+
 class SuperPluginDiscoveryService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 }
@@ -20,12 +22,13 @@ internal enum class Feature(val title: String, val hint: String? = null) {
     MENTIONS("Mention Avatars"),
     INFO("Server Info", "Open server details below Mark As Read"),
     LIST("Server List Indicators", "Show online friends and servers in the sidebar"),
+    BLUR("Blur NSFW", "Tap to reveal media in age-restricted channels"),
     FONTS("Font Changer", "Choose Google Fonts for the app and code blocks"), VOICE_AUDIO("Voice Message Downloader", "Save voice notes to a folder you choose"), GUARD("Mention Guard", "Confirm before sending @everyone or @here")
 }
 
 class SuperPlugin : AxycordPlugin {
     internal lateinit var scope: PluginScope
-    internal var updateJob: rx.Subscription? = null
+    private val blur = NsfwBlur()
     internal val fonts = FontChanger(this)
     internal val voice = VoiceAudio(this)
     internal val guard = MentionGuard(this)
@@ -84,14 +87,19 @@ class SuperPlugin : AxycordPlugin {
             panels.configure(scope, active(Feature.MEMBERS), active(Feature.LIST),
                 active(Feature.CROWN) && settings.getBoolean("memberCrown", true))
         }
-        if (feature == Feature.CROWN || feature == Feature.MENTIONS) {
+        if (feature == Feature.CROWN || feature == Feature.MENTIONS || feature == Feature.BLUR || feature == Feature.FONTS) {
+            if (!active(Feature.BLUR)) blur.clear()
             messages.crown = active(Feature.CROWN) && settings.getBoolean("chatCrown", true)
             messages.avatars = active(Feature.MENTIONS)
             messages.roles = settings.getBoolean("roleIcons", true)
             if (!messages.avatars) messages.clear()
-            if (messages.crown || messages.avatars) {
+            if (messages.crown || messages.avatars || active(Feature.BLUR) || active(Feature.FONTS)) {
                 if (decorator == null) decorator = scope.ui.registerMessageDecorator(
-                    pluginMessageDecorator("superplugin", messages::decorate)
+                    pluginMessageDecorator("superplugin", { views, message ->
+                        messages.decorate(views, message)
+                        if (active(Feature.BLUR)) blur.bind(views.root, message)
+                        if (active(Feature.FONTS)) fonts.bindAuthor(views.author, message)
+                    })
                 )
             } else {
                 decorator?.unregister()
@@ -106,7 +114,7 @@ class SuperPlugin : AxycordPlugin {
     override fun stop(): Completable = Completable.fromAction {
         // Axycord removes registered contributions and activities when it closes the scope.
         Handler(Looper.getMainLooper()).post {
-            updateJob?.unsubscribe()
+            blur.clear()
             voice.close()
             guard.close()
             panels.close()

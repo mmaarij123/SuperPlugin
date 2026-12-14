@@ -17,7 +17,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Switch
 import android.widget.TextView
-import com.discord.plugins.PluginIndex
 import mmaarij.axycord.plugins.api.*
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -48,14 +47,6 @@ class SuperPluginTest {
         assertEquals("mmaarij123.axycord.superplugin", PACKAGE_ID)
         assertEquals(PACKAGE_ID, SuperPlugin::class.java.packageName)
         assertEquals(PACKAGE_ID, RuntimeEnvironment.getApplication().packageName)
-    }
-
-    @Test fun catalog() {
-        val next = PluginIndex.Entry(id = PACKAGE_ID, packageName = PACKAGE_ID, versionCode = 2, pluginApiMinimum = 3)
-        assertEquals(next, latest(listOf(next.copy(versionCode = 1), next,
-            next.copy(versionCode = 5, id = "different"), next.copy(versionCode = 3, packageName = "different"),
-            next.copy(versionCode = 4, pluginApiMinimum = 99))))
-        assertNull(latest(emptyList()))
     }
 
     @Test fun googleFonts() {
@@ -194,6 +185,11 @@ class SuperPluginTest {
         }
         val ui = fake<PluginUi> { name, _ -> if (name.startsWith("register")) PluginRegistration {} else null }
         var page = ""
+        var rpcCleared = false
+        val activities = fake<PluginActivities> { name, _ ->
+            if (name == "clearActivity") rpcCleared = true
+            null
+        }
         var renderPage: ((Context) -> View)? = null
         val dialogs = fake<PluginDialogs> { name, args ->
             assertEquals("page", name)
@@ -203,10 +199,11 @@ class SuperPluginTest {
             null
         }
         plugin.scope = fake<PluginScope> { name, _ -> when (name) {
-            "getManifest" -> pluginManifest(PACKAGE_ID, "SuperPlugin", "2.0", 4) { axycordVersionMinimum = 3; axycordVersionMaximumExclusive = 4 }
+            "getManifest" -> pluginManifest(PACKAGE_ID, "SuperPlugin", "4.0", 6) { axycordVersionMinimum = 3; axycordVersionMaximumExclusive = 4 }
             "getSettings" -> settings
             "getUi" -> ui
             "getDialogs" -> dialogs
+            "getActivities" -> activities
             "getApplicationContext" -> app
             else -> error(name)
         } }
@@ -278,9 +275,9 @@ class SuperPluginTest {
         fun views(v: View): List<View> = listOf(v) + if (v is ViewGroup)
             (0 until v.childCount).flatMap { views(v.getChildAt(it)) } else emptyList()
         val toggles = views(screen).filterIsInstance<Switch>()
-        assertEquals(9, toggles.size)
+        assertEquals(10, toggles.size)
         val gears = views(screen).filterIsInstance<ImageButton>()
-        assertEquals(9, gears.size)
+        assertEquals(10, gears.size)
         assertTrue(gears.all { it.visibility == View.GONE })
         assertTrue(toggles.none { it.isChecked })
         toggles[3].performClick()
@@ -288,22 +285,31 @@ class SuperPluginTest {
         assertTrue(plugin.active(Feature.MENTIONS))
         assertTrue(plugin.active(Feature.INFO))
         val actions = views(screen).filterIsInstance<TextView>()
-        val update = actions.single { it.text == "Check for updates" }
-        assertNotNull(update.compoundDrawablesRelative[0])
-        assertNotNull(update.compoundDrawablesRelative[2])
+        assertFalse(actions.any { it.text == "Check for updates" })
+        assertTrue(actions.any { it.text == "Chat filters" })
         assertFalse(actions.any { it.text == "Customize" })
         assertEquals(View.VISIBLE, gears[3].visibility)
         gears[3].performClick()
         assertEquals("Mention Avatars", page)
         views(renderPage!!(host)).filterIsInstance<Switch>().single().performClick()
         assertEquals(false, state["roleIcons"])
-        toggles[6].performClick()
-        gears[6].performClick()
+        toggles[7].performClick()
+        gears[7].performClick()
         assertEquals("Font Changer", page)
         val inputs = views(renderPage!!(host)).filterIsInstance<android.widget.EditText>()
         assertEquals(2, inputs.size)
-        toggles[6].performClick()
-        assertEquals(View.GONE, gears[6].visibility)
+        toggles[7].performClick()
+        assertEquals(View.GONE, gears[7].visibility)
+        state["presence"] = """{"name":"Old presence","details":"Old details","type":"WATCHING","elapsed":true}"""
+        plugin.editRpc()
+        val rpc = views(renderPage!!(host))
+        assertTrue(rpc.filterIsInstance<android.widget.EditText>().any { it.text.toString() == "Old presence" })
+        rpc.filterIsInstance<TextView>().single { it.text == "Reset to default" }.performClick()
+        assertEquals("{}", state["presence"])
+        assertTrue(rpcCleared)
+        assertTrue(rpc.filterIsInstance<android.widget.EditText>().all { it.text.isNullOrBlank() })
+        assertTrue(rpc.filterIsInstance<Switch>().none { it.isChecked })
+        assertTrue(rpc.filterIsInstance<TextView>().any { it.text.toString().endsWith("Playing") })
         screen.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY), 0)
         screen.layout(0, 0, 780, screen.measuredHeight)
         val bitmap = Bitmap.createBitmap(780, screen.height, Bitmap.Config.ARGB_8888)

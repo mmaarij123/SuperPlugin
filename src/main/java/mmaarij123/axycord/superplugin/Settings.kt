@@ -1,5 +1,6 @@
 package mmaarij123.axycord.superplugin
 
+import com.discord.utilities.feature.FeatureFlags
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -135,15 +136,43 @@ internal fun SuperPlugin.settingsView(context: Context, inset: Boolean = true) =
             if (active(feature)) options(feature)
         }.apply {
             setImageResource(R.drawable.ic_settings_24dp)
-            visibility = if (toggle.isChecked && feature != Feature.GUARD) View.VISIBLE else View.GONE
+            visibility = if (toggle.isChecked && feature !in setOf(Feature.GUARD, Feature.BLUR)) View.VISIBLE else View.GONE
         }
         row.addView(gear, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(4) })
         toggle.setOnCheckedChangeListener { _, checked ->
             if (!change(feature, checked)) toggle.isChecked = active(feature)
-            gear.visibility = if (active(feature) && feature != Feature.GUARD) View.VISIBLE else View.GONE
+            gear.visibility = if (active(feature) && feature !in setOf(Feature.GUARD, Feature.BLUR)) View.VISIBLE else View.GONE
         }
     }
-    group("Updates").addView(updateButton(context))
+    group().addView(context.action("Chat filters") {
+        scope.dialogs.page("Chat filters", "SuperPlugin") { page ->
+            page.column().apply {
+                val filters = group()
+                filters.toggle("No Blocked Messages", FeatureFlags.hideBlockedMessagesEnabled(),
+                    "Hide blocked-message groups in chat").setOnCheckedChangeListener { _, checked ->
+                    FeatureFlags.setHideBlockedMessagesEnabled(checked)
+                    scope.ui.refreshMessages()
+                }
+                // The distributed API 3 SDK predates the separate ignored-message flag.
+                // On older hosts, omission is better than changing the blocked-message preference.
+                val ignore = FeatureFlags::class.java.methods.firstOrNull {
+                    it.name == "hideIgnoredMessagesEnabled" && it.parameterCount == 0
+                }
+                val setIgnore = FeatureFlags::class.java.methods.firstOrNull {
+                    it.name == "setHideIgnoredMessagesEnabled" &&
+                        it.parameterTypes.contentEquals(arrayOf(Boolean::class.javaPrimitiveType))
+                }
+                if (ignore != null && setIgnore != null) {
+                    val current = runCatching { ignore.invoke(FeatureFlags) as Boolean }.getOrNull()
+                    if (current != null) filters.toggle("Hide Ignored Messages", current,
+                        "Also hide ignored-message groups").setOnCheckedChangeListener { _, checked ->
+                        setIgnore.invoke(FeatureFlags, checked)
+                        scope.ui.refreshMessages()
+                    }
+                }
+            }
+        }
+    })
 }
 
 private fun SuperPlugin.options(feature: Feature) {
