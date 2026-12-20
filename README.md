@@ -1,4 +1,4 @@
-# SuperPlugin 4.3.1
+# SuperPlugin 4.4
 
 One installed Android plugin for [Axycord](https://github.com/Axycord/Axycord), maintained by Maarij. Plugin switches default to off. Chat filters use Axycord's existing preferences.
 
@@ -6,7 +6,7 @@ One installed Android plugin for [Axycord](https://github.com/Axycord/Axycord), 
 
 The Android package and plugin ID are both **mmaarij123.axycord.superplugin**. If you installed the original build before the package change, uninstall that copy first. Android treats the two package names as separate apps.
 
-Open **Axycord Settings → Plugins → Browse Plugins** and search for **SuperPlugin**, or install the [signed APK](https://github.com/mmaarij123/SuperPlugin/releases/download/v4.3.1/SuperPlugin-4.3.1.apk) from this repository. Approve the signing certificate in Plugins, enable SuperPlugin and open its settings. It has no launcher icon. Requires Android 6 or newer and Axycord plugin API 3.
+Open **Axycord Settings → Plugins → Browse Plugins** and search for **SuperPlugin**, or install the [signed APK](https://github.com/mmaarij123/SuperPlugin/releases/download/v4.4/SuperPlugin-4.4.apk) from this repository. Approve the signing certificate in Plugins, enable SuperPlugin and open its settings. It has no launcher icon. Requires Android 6 or newer and Axycord plugin API 3.
 
 Tap the [SuperPlugin icon](assets/superplugin.svg) beside Search in User Settings to open the same settings. Turn a feature on to reveal its gear if it has options. Tap the gear to open just that feature’s options. The settings follow Axycord’s current theme and font. Drawer counters use the current theme without painting over the panel background.
 
@@ -24,6 +24,8 @@ ignored-message preference only show No Blocked Messages.
 | --- | --- |
 | Custom RPC | Tap the gear. Tap the activity button to cycle between playing, listening, watching and competing. Enter a name and optionally details, state, elapsed time, two images, tooltips, links and two buttons. Images need an application ID. **Save changes** shares the activity according to your activity privacy settings. Switching RPC off clears it. **Reset to default** clears the saved presence and resets the form. |
 | Force Owner Crown | Marks the owner in message headers and shows the member list crown where the host hides it. |
+| Staff Tag | Shows **Owner**, **Admin**, or **Staff** beside usernames in server chat and member lists using existing server permissions. |
+| Better NSFW Tag | Adds a visible **NSFW** label in the channel list. It does not change age checks or access. |
 | Member Count | Open a server’s member drawer or long-press its icon and tap **Member Count**. Online reflects the visible channel’s member groups when available, otherwise the server estimate. A dash means the count is unavailable. |
 | Mention Avatars | Adds avatars and role icons inline to matching mentions while keeping the original text and click targets. Unknown users and roles without an image keep their text. |
 | Show Badges in Chat | Shows up to four existing Discord profile badges beside names in chat, member lists and one-to-one DMs. Use the gear to choose where they appear. Only visible rows are checked, using the host profile cache and rate-limited lookups for missing profiles. |
@@ -33,6 +35,7 @@ ignored-message preference only show No Blocked Messages.
 | Blur NSFW | Covers inline media rendered in regular chat message rows, including age-restricted parent channels. Standalone gallery or media viewer screens are not covered. Tap once to reveal, then tap again for the native preview. Android 12+ blurs; earlier supported versions use an opaque cover. Native spoiler rules still apply. |
 | No Blocked Messages | Use the inline switches under **Chat Safety** to set the native message filters independently. This hides groups in chat without deleting history or changing relationships. |
 | Voice Join & Leave Sounds | Under **Voice**, enable local Discord-style cues when you or someone else joins or leaves your current call. The clips are bundled for offline use. SuperPlugin starts its own cue and leaves the built-in sound alone if playback fails to start. Each listener must enable the feature on their own device; it adds no audio to the call. |
+| Auto Switch Status | Use the gear to choose one of **Online**, **Idle**, or **Do Not Disturb** for joining voice, leaving voice, muting your mic, or deafening. It never changes **Offline** or **Invisible**. Status is updated through Axycord's existing account settings. |
 | Voice Message Downloader | Open its gear to select a writable folder. Long-press a voice note and tap **Save Audio** just below **Copy Message Link**. It saves the original file without converting it. |
 | Mention Guard | Prompts for confirmation before sending a guild message with @everyone or @here. Cancel keeps the draft. Mentions inside code and escaped text are ignored. |
 

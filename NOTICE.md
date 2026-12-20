@@ -29,6 +29,13 @@ No Vencord TypeScript, CSS, artwork or desktop runtime is bundled.
 
 [ShowBadgesInChat](https://github.com/mwittrien/BetterDiscordAddons/blob/5c5f63ffe8b5d395b037d68126a49c5c4ecd3cf7/Plugins/ShowBadgesInChat/ShowBadgesInChat.plugin.js) by DevilBro was a feature reference. No BetterDiscord code, styles, or assets are bundled.
 
+## SuperPlugin 4.4 feature references
+
+[StaffTag](https://github.com/mwittrien/BetterDiscordAddons/blob/1b32ff10d90251c2bfa793dbb7fe9e41a5e1b2a3/Plugins/StaffTag/StaffTag.plugin.js)
+and [BetterNsfwTag](https://github.com/mwittrien/BetterDiscordAddons/blob/5c09c7fa24d01d6ad0a5c3fcf0b4b67f1ee2a549/Plugins/BetterNsfwTag/BetterNsfwTag.plugin.js) by DevilBro,
+and [AutoSwitchStatus](https://github.com/nicola02nb/BetterDiscord-Stuff/blob/28a468ad92157c694ec185cc9afbdf51d209dac8/Plugins/AutoSwitchStatus/AutoSwitchStatus.plugin.js) by nicola02nb,
+were feature references. The Android implementations do not bundle any BetterDiscord JavaScript, CSS, or runtime.
+
 ## Voice sounds
 
 The join and leave sounds in version 4.3.1 were encoded from the two video
