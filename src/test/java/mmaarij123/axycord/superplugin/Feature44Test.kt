@@ -37,4 +37,25 @@ class Feature44Test {
         assertEquals("Another user", label.text.toString())
     }
 
+    @Test fun voiceStatePrioritizesDeafenThenMute() {
+        assertEquals(VoicePresence.DISCONNECTED, voicePresence(false, true, true))
+        assertEquals(VoicePresence.DEAFENED, voicePresence(true, true, true))
+        assertEquals(VoicePresence.MUTED, voicePresence(true, true, false))
+        assertEquals(VoicePresence.CONNECTED, voicePresence(true, false, false))
+    }
+
+    @Test fun statusUpdatesRequireAnEligibleLiveAccountAndStatus() {
+        val frame = VoiceStatusFrame(20, VoicePresence.MUTED)
+        for (source in automaticStatuses) {
+            val target = automaticStatuses.first { it != source }
+            assertEquals(target, automaticStatus(frame, frame, source, target))
+            assertNull(automaticStatus(frame, frame, source, source))
+        }
+        for (excluded in ClientStatus.entries.filterNot { it in automaticStatuses } + listOf(null)) {
+            assertNull(automaticStatus(frame, frame, excluded, ClientStatus.ONLINE))
+        }
+        assertNull(automaticStatus(frame, frame, ClientStatus.IDLE, ClientStatus.INVISIBLE))
+        assertNull(automaticStatus(frame, frame.copy(account = 21), ClientStatus.ONLINE, ClientStatus.IDLE))
+        assertNull(automaticStatus(frame, null, ClientStatus.ONLINE, ClientStatus.IDLE))
+    }
 }

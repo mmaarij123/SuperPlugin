@@ -21,6 +21,7 @@ internal enum class Feature(val title: String, val hint: String? = null, val isN
     CROWN("Force Owner Crown"),
     STAFF_TAG("Staff Tag", "Label server owners, admins and staff in chat and member lists", true),
     NSFW_TAG("Better NSFW Tag", "Show a clear NSFW label in the channel list", true),
+    AUTO_STATUS("Auto Switch Status", "Change your status on voice join, leave, mute or deafen. Skips Offline and Invisible.", true),
     MEMBERS("Member Count"),
     MENTIONS("Mention Avatars"),
     BADGES("Show Badges in Chat", "Show profile badges beside names in chat, members and DMs"),
@@ -37,6 +38,7 @@ class SuperPlugin : AxycordPlugin {
     internal val fonts = FontChanger(this)
     internal val voice = VoiceAudio(this)
     private val voiceSounds = VoiceChannelSounds()
+    private val autoStatus = AutoSwitchStatus()
     private val staffViews = java.util.WeakHashMap<android.widget.TextView, Unit>()
     internal val guard = MentionGuard(this)
     private val messages = Messages()
@@ -90,6 +92,9 @@ class SuperPlugin : AxycordPlugin {
         val settings = scope.settings
         if (feature == Feature.VOICE_SOUNDS) {
             if (active(feature)) voiceSounds.start(scope) else voiceSounds.close()
+        }
+        if (feature == Feature.AUTO_STATUS) {
+            if (active(feature)) autoStatus.start(scope) else autoStatus.close()
         }
         if (feature == Feature.STAFF_TAG || feature == Feature.NSFW_TAG) {
             if (!active(Feature.STAFF_TAG)) clearStaffViews()
@@ -150,6 +155,7 @@ class SuperPlugin : AxycordPlugin {
             blur.clear()
             badges.close()
             voiceSounds.close()
+            autoStatus.close()
             clearStaffViews()
             voice.close()
             guard.close()

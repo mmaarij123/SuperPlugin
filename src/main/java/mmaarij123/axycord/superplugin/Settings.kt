@@ -204,6 +204,7 @@ internal fun SuperPlugin.settingsView(
     }
     group("Voice").apply {
         addFeature(Feature.VOICE_SOUNDS)
+        addFeature(Feature.AUTO_STATUS)
         addFeature(Feature.VOICE_AUDIO)
     }
     group("Chat Safety").apply {
@@ -246,6 +247,17 @@ private fun SuperPlugin.options(feature: Feature) {
                 }
                 Feature.MENTIONS -> option("roleIcons", "Include role icons")
                 Feature.INFO -> option("contacts", "Show friends, blocked and ignored users")
+                Feature.AUTO_STATUS -> {
+                    for (event in VoicePresence.entries) {
+                        var current = event.target(scope)
+                        rows.addView(context.action("${event.title}: ${current.statusLabel}") {
+                            current = automaticStatuses[(automaticStatuses.indexOf(current) + 1) % automaticStatuses.size]
+                            scope.settings.putString(event.key, current.name)
+                            it.text = "${event.title}: ${current.statusLabel}"
+                        })
+                    }
+                    addView(context.label("Offline and Invisible are never changed.").apply { pad(0, 10) })
+                }
                 Feature.VOICE_AUDIO -> rows.addView(voice.folderButton(context))
                 Feature.LIST -> {
                     var mode = Indicators.entries.getOrNull(scope.settings.getString("mode").toIntOrNull() ?: 0) ?: Indicators.BOTH

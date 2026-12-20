@@ -347,10 +347,10 @@ class SuperPluginTest {
             it.contentDescription == "$label settings"
         }
         val toggles = views(screen).filterIsInstance<Switch>()
-        assertEquals(16, toggles.size)
+        assertEquals(17, toggles.size)
         val labels = views(screen).filterIsInstance<TextView>().map { it.text.toString() }
         assertEquals(
-            setOf("Staff Tag  NEW", "Better NSFW Tag  NEW"),
+            setOf("Staff Tag  NEW", "Better NSFW Tag  NEW", "Auto Switch Status  NEW"),
             labels.filter { it.endsWith("  NEW") }.toSet(),
         )
         assertFalse(switch("Voice Join & Leave Sounds").isChecked)
@@ -369,7 +369,7 @@ class SuperPluginTest {
         assertTrue(switch("No Blocked Messages", olderHost).isChecked)
         assertFalse(views(olderHost).filterIsInstance<TextView>().any { it.text == "Hide Ignored Messages" })
         val gears = views(screen).filterIsInstance<ImageButton>()
-        assertEquals(9, gears.size)
+        assertEquals(10, gears.size)
         assertTrue(gears.all { it.visibility == View.GONE })
         switch("Mention Avatars").performClick()
         switch("Server Info").performClick()
