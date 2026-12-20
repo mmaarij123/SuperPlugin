@@ -165,7 +165,8 @@ internal fun SuperPlugin.settingsView(
         addView(row, -1, -2)
         val toggle = row.toggle(feature.title, active(feature), feature.hint)
         row.getChildAt(0).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        val hasOptions = feature != Feature.GUARD && feature != Feature.BLUR && feature != Feature.VOICE_SOUNDS
+        if (feature.isNew) row.findViewById<TextView>(R.id.setting_label)?.applyFeatureTag("NEW")
+        val hasOptions = feature !in setOf(Feature.GUARD, Feature.BLUR, Feature.VOICE_SOUNDS, Feature.STAFF_TAG, Feature.NSFW_TAG)
         if (!hasOptions) {
             toggle.setOnCheckedChangeListener { _, checked ->
                 if (!change(feature, checked)) toggle.isChecked = active(feature)
@@ -191,6 +192,8 @@ internal fun SuperPlugin.settingsView(
     }
     group("Servers").apply {
         addFeature(Feature.CROWN)
+        addFeature(Feature.STAFF_TAG)
+        addFeature(Feature.NSFW_TAG)
         addFeature(Feature.MEMBERS)
         addFeature(Feature.INFO)
         addFeature(Feature.LIST)

@@ -347,7 +347,12 @@ class SuperPluginTest {
             it.contentDescription == "$label settings"
         }
         val toggles = views(screen).filterIsInstance<Switch>()
-        assertEquals(14, toggles.size)
+        assertEquals(16, toggles.size)
+        val labels = views(screen).filterIsInstance<TextView>().map { it.text.toString() }
+        assertEquals(
+            setOf("Staff Tag  NEW", "Better NSFW Tag  NEW"),
+            labels.filter { it.endsWith("  NEW") }.toSet(),
+        )
         assertFalse(switch("Voice Join & Leave Sounds").isChecked)
         assertFalse(switch("Show Badges in Chat").isChecked)
         assertSame(switch("No Blocked Messages"), toggles[toggles.lastIndex - 1])

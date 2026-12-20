@@ -26,6 +26,11 @@ internal fun online(status: ClientStatus?) =
 
 internal class Panels(private val plugin: SuperPlugin) : Application.ActivityLifecycleCallbacks, ViewTreeObserver.OnGlobalLayoutListener {
     private val host = HostUi(plugin)
+    private val tags = DrawerTags(plugin)
+    private val updateTags = ViewTreeObserver.OnPreDrawListener {
+        root?.let(tags::update)
+        true
+    }
     private var manager: FragmentManager? = null
     private var app: Application? = null
     private var root: View? = null
@@ -119,6 +124,7 @@ internal class Panels(private val plugin: SuperPlugin) : Application.ActivityLif
         manager = (activity as? FragmentActivity)?.supportFragmentManager
         manager?.let(host::attach)
         decor.viewTreeObserver.addOnGlobalLayoutListener(this)
+        decor.viewTreeObserver.addOnPreDrawListener(updateTags)
         decor.viewTreeObserver.addOnScrollChangedListener(badgeScroll)
         onGlobalLayout()
     }
@@ -127,6 +133,7 @@ internal class Panels(private val plugin: SuperPlugin) : Application.ActivityLif
     override fun onGlobalLayout() {
         val decor = root ?: return
         host.toolbar(decor)
+        tags.update(decor)
         plugin.fonts.applyTo(decor)
         plugin.badges.update(decor)
         if (servers) {
@@ -223,9 +230,11 @@ internal class Panels(private val plugin: SuperPlugin) : Application.ActivityLif
     private fun detach() {
         root?.viewTreeObserver?.takeIf { it.isAlive }?.let {
             it.removeOnGlobalLayoutListener(this)
+            it.removeOnPreDrawListener(updateTags)
             it.removeOnScrollChangedListener(badgeScroll)
         }
         plugin.badges.clearViews()
+        tags.clear()
         root = null
         host.detach(manager)
         manager = null

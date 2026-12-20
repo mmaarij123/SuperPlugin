@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.widget.Toast
+import com.discord.stores.StoreStream
 import mmaarij.axycord.plugins.api.*
 import rx.Completable
 
@@ -15,9 +16,11 @@ class SuperPluginDiscoveryService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 }
 
-internal enum class Feature(val title: String, val hint: String? = null) {
+internal enum class Feature(val title: String, val hint: String? = null, val isNew: Boolean = false) {
     RPC("Custom RPC", "Set a rich presence on your profile"),
     CROWN("Force Owner Crown"),
+    STAFF_TAG("Staff Tag", "Label server owners, admins and staff in chat and member lists", true),
+    NSFW_TAG("Better NSFW Tag", "Show a clear NSFW label in the channel list", true),
     MEMBERS("Member Count"),
     MENTIONS("Mention Avatars"),
     BADGES("Show Badges in Chat", "Show profile badges beside names in chat, members and DMs"),
@@ -34,6 +37,7 @@ class SuperPlugin : AxycordPlugin {
     internal val fonts = FontChanger(this)
     internal val voice = VoiceAudio(this)
     private val voiceSounds = VoiceChannelSounds()
+    private val staffViews = java.util.WeakHashMap<android.widget.TextView, Unit>()
     internal val guard = MentionGuard(this)
     private val messages = Messages()
     internal val badges = ChatBadges(this)
@@ -87,6 +91,10 @@ class SuperPlugin : AxycordPlugin {
         if (feature == Feature.VOICE_SOUNDS) {
             if (active(feature)) voiceSounds.start(scope) else voiceSounds.close()
         }
+        if (feature == Feature.STAFF_TAG || feature == Feature.NSFW_TAG) {
+            if (!active(Feature.STAFF_TAG)) clearStaffViews()
+            panels.redraw()
+        }
         if (feature == Feature.FONTS) fonts.configure(active(feature))
         if (feature == Feature.INFO || feature == Feature.VOICE_AUDIO || feature == Feature.GUARD) panels.updateSheets()
         if (feature == Feature.GUARD && !active(feature)) guard.close()
@@ -98,16 +106,24 @@ class SuperPlugin : AxycordPlugin {
             badges.configure(active(feature))
             panels.redraw()
         }
-        if (feature == Feature.CROWN || feature == Feature.MENTIONS || feature == Feature.BLUR || feature == Feature.FONTS || feature == Feature.BADGES) {
+        if (feature == Feature.CROWN || feature == Feature.MENTIONS || feature == Feature.BLUR || feature == Feature.FONTS || feature == Feature.BADGES || feature == Feature.STAFF_TAG) {
             if (!active(Feature.BLUR)) blur.clear()
             messages.crown = active(Feature.CROWN) && settings.getBoolean("chatCrown", true)
             messages.avatars = active(Feature.MENTIONS)
             messages.roles = settings.getBoolean("roleIcons", true)
             if (!messages.avatars) messages.clear()
-            if (messages.crown || messages.avatars || active(Feature.BLUR) || active(Feature.FONTS) || active(Feature.BADGES)) {
+            if (messages.crown || messages.avatars || active(Feature.BLUR) || active(Feature.FONTS) || active(Feature.BADGES) || active(Feature.STAFF_TAG)) {
                 if (decorator == null) decorator = scope.ui.registerMessageDecorator(
                     pluginMessageDecorator("superplugin", { views, message ->
                         messages.decorate(views, message)
+                        views.author?.let { author ->
+                            val tag = if (active(Feature.STAFF_TAG)) {
+                                val guild = message.guildId ?: StoreStream.getChannels().getChannel(message.channelId)?.guildId
+                                message.authorId?.let { user -> guild?.takeIf { it > 0L }?.let { guildStaffLabel(it, user) } }
+                            } else null
+                            author.applyFeatureTag(tag)
+                            if (tag == null) staffViews.remove(author) else staffViews[author] = Unit
+                        }
                         badges.bindChat(views.author, message.authorId)
                         if (active(Feature.BLUR)) blur.bind(views.root, message)
                         if (active(Feature.FONTS)) fonts.bindAuthor(views.author, message)
@@ -121,6 +137,11 @@ class SuperPlugin : AxycordPlugin {
         }
     }
 
+    private fun clearStaffViews() {
+        staffViews.keys.toList().forEach { it.applyFeatureTag(null) }
+        staffViews.clear()
+    }
+
     internal fun redraw() = panels.redraw()
 
     override fun stop(): Completable = Completable.fromAction {
@@ -129,6 +150,7 @@ class SuperPlugin : AxycordPlugin {
             blur.clear()
             badges.close()
             voiceSounds.close()
+            clearStaffViews()
             voice.close()
             guard.close()
             panels.close()
